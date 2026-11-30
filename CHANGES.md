@@ -15,6 +15,15 @@
 [Unreleased](https://github.com/bird-house/birdhouse-deploy/tree/master) (latest)
 ------------------------------------------------------------------------------------------------------------------
 
+## Changes
+
+- Add `bumpmyversion` support for the `migration_guide.rst` file
+
+  Add to the `.bumpversion.toml` configuration to support automatic version bumping for the migration guide file.
+
+  This updates the version header only if changes were made to this file in the `Unreleased` section. This also
+  will update the literal string `[Unreleased]` anywhere in the file to the current version.
+
 ## Fixes
 
 - Weaver: fix typo in `post-docker-compose-up`
