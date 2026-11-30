@@ -79,6 +79,8 @@ Version {new_version}
 
 # If nothing was added to the migration guide then this ensures
 # that the migration guide is not updated with an empty heading.
+# (Note that this matches the "replace" text above in order to
+# remove it if it is not manually changed.)
 [[tool.bumpversion.files]]
 filename = "docs/source/migration_guide.rst"
 search = """
