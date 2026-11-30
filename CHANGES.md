@@ -24,6 +24,37 @@
   This updates the version header only if changes were made to this file in the `Unreleased` section. This also
   will update the literal string `[Unreleased]` anywhere in the file to the current version.
 
+## Fixes
+
+- Weaver: fix typo in `post-docker-compose-up`
+
+  Fixes a typo introduces previously that prevented `post-docker-compose-up` file from running.
+
+[2.34.2](https://github.com/bird-house/birdhouse-deploy/tree/2.34.2) (2026-11-23)
+------------------------------------------------------------------------------------------------------------------
+
+## Changes
+
+- Weaver: update from version `6.16.0` to `6.18.0`
+
+  - Version [6.18.0](https://github.com/crim-ca/weaver/blob/master/CHANGES.rst#6180-2026-11-13) adjusts the
+    supported Python versions, but the Docker remains based on Python 3.13.
+  - Improves worlflow/process run provenance metadata.
+  - Support process metadata filtering by profiles of process, inputs and outputs.
+  - Support Zarr and Zarr+ZIP media-types (with converters).
+  - Support `OPTIONS` requests and better communicates supported content negotiation media-types.
+  - Multiple parsing and rendering fixes.
+  - Dependency updates and security fixes.
+
+- Weaver: provide `WEAVER_WPS_PROVIDERS_SKIP` option
+
+  Allows skipping the entire `post-docker-compose-up` operations that updates registered WPS providers.
+  This can save a lot of time when they are not expected to have any metadata changes since the processes
+  themselves are dynamically retrieved anyway.
+
+## Fixes
+
+
 [2.34.1](https://github.com/bird-house/birdhouse-deploy/tree/2.34.1) (2026-11-23)
 ------------------------------------------------------------------------------------------------------------------
 
