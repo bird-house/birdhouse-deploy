@@ -40,7 +40,7 @@ services:
   stac:
     image: ghcr.io/crim-ca/stac-app:2.4.1  # ./components/stac
   stac-db:
-    image: ghcr.io/stac-utils/pgstac:v0.9.8  # ./components/stac
+    image: ghcr.io/stac-utils/pgstac:v0.10.2  # ./components/stac
   stac-migration:
     image: ghcr.io/stac-utils/pgstac-pypgstac:v0.9.8  # ./components/stac
   cowbird:
