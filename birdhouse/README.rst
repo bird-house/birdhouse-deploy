@@ -610,6 +610,40 @@ After updating the dependency pins found in |tests-requirements.in|_, you can ru
 Note that the version of Python used to run the ``pip-compile`` command should match the minimum supported version
 of Python used in the Birdhouse stack!
 
+Docker image updates
+^^^^^^^^^^^^^^^^^^^^
+
+In order for Dependabot to be able to automatically update default docker image versions, docker images must be
+defined as an environment variable in the component's ``default.env`` file. For example:
+
+.. code-block:: shell
+
+  export X_VERSION=1.2.3
+  export X_IMAGE='image_name:${X_VERSION}'
+
+Or if a component uses the same version to update multiple images, the variable names can optionally include
+a suffix. For example:
+
+.. code-block:: shell
+
+  export X_VERSION=1.2.3
+  export X_IMAGE_MANAGER='image_name:${X_VERSION}-manager'
+  export X_IMAGE_WORKER='image_name:${X_VERSION}-worker'
+
+What matters is that the shared prefix ``X`` is immediately followed by either ``_IMAGE`` or ``_VERSION``.
+
+When developing a new component or updating the variables for an existing component, the image and version
+definitions must follow this format in order to be automatically updated.
+
+If you wish to exclude this component from automatic updates then add the component path to the ``EXCLUDE_COMPONENTS``
+variable defined in ``birdhouse/scripts/dependabot-scripts.include.sh`` and run
+``birdhouse/scripts/create-docker-compose-files-for-dependabot.sh``. This will recreate the file at
+``.dependabot/docker-compose.yml`` without the excluded component images.
+
+.. note::
+
+  There is a pre-commit hook that will ensure that image definitions conform to the format above.
+
 .. _versioning-policy:
 
 Versioning policy
@@ -703,20 +737,24 @@ Release Procedure
   opened this PR :)
 
 * Only when you are ready to merge the PR immediately, you can continue with
-  the following steps to.  Doing the following steps too early and you might
-  lose the "push race" if someone else is also trying to release at the same
+  the following steps to perform a new release. Doing the following steps too early
+  risks losing the "push race" if someone else is also trying to release at the same
   time.  Also, in the spirit of not losing the "push race", execute all these
   steps together, do not take a break in the middle.
 
-  * Merge with ``master`` branch, if needed, so next ``make bump <major|minor|patch>`` step will
-    bump to the proper next version. Might need to review the places where
+  * Merge ``master`` into your branch branch, if needed,
+    so next ``make bump <major|minor|patch>`` step will
+    bump to the proper next version. You might need to review the places where
     CHANGES.md_ items were inserted following merge to make sure the new ones by
     this PR are under "unreleased".
 
   * Run ``make bump <major|minor|patch>`` with appropriate options, as described
-    in "Tagging policy" section above.  Push the changes.
+    in `Versioning policy <versioning-policy>`_ section above.  Push the changes.
 
-  * Merge this PR, copying the entire PR description into the merge commit description.
+  * Press the "Enable auto-merge" button on the PR.
+
+    The CI pipeline automation will take care of copying the entire PR description
+    into the merge commit description, once applicable validation checks have passed.
     This is so that the page https://github.com/bird-house/birdhouse-deploy/tags
     will contain relevant info nicely.  That page was previously used as an ad-hoc
     changelog before CHANGES.md_ was formally introduced.
@@ -958,7 +996,7 @@ Additionally, a set of secrets is also required in order to make use of the spec
 All the above prvilieges and keys must be visible/accessible to the repository that uses workflows that rely on
 the following workflows:
 
-* ``auto-accept-ci-changes.yml`` and ``create-tag.yml``
+* ``auto-accept-ci-changes.yml``, ``create-full-compose-definition.yml`` and ``create-tag.yml``
 
   * Additionally, ``auto-accept-ci-changes.yml`` requires a valid ``dependabot.yml`` configuration
     (see: https://docs.github.com/en/code-security/tutorials/secure-your-dependencies/dependabot-quickstart-guide).
