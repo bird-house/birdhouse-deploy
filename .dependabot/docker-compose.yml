@@ -10,7 +10,7 @@ services:
   hummingbird:
     image: docker.io/pavics/hummingbird:0.5_dev  # ./components/hummingbird
   postgres:
-    image: docker.io/library/postgres:9.6  # ./components/postgres
+    image: docker.io/library/postgres:18.6  # ./components/postgres
   canarie-api:
     image: docker.io/pavics/canarieapi:1.2.1  # ./components/canarie-api
   canarie-api-cron:
@@ -28,7 +28,7 @@ services:
   magpie:
     image: docker.io/pavics/magpie:5.2.0  # ./components/magpie
   postgres-magpie:
-    image: docker.io/library/postgres:9.6  # ./components/magpie
+    image: docker.io/library/postgres:18.6  # ./components/magpie
   docker-proxy:
     image: docker.io/tecnativa/docker-socket-proxy:0.1.1  # ./components/weaver
   weaver:
