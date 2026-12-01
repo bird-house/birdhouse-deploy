@@ -18,7 +18,7 @@ services:
   thredds:
     image: docker.io/pavics/thredds-docker:5.10-unidata-2026-10-26  # ./components/thredds
   mongodb:
-    image: docker.io/library/mongo:3.4.0  # ./components/mongodb
+    image: docker.io/library/mongo:9.0.8  # ./components/mongodb
   stac-browser:
     image: ghcr.io/crim-ca/stac-browser:5.1.0-rc.0-crim  # ./components/stac-browser
   jupyterhub:
@@ -34,7 +34,7 @@ services:
   weaver:
     image: docker.io/pavics/weaver:6.18.0-manager  # ./components/weaver
   weaver-mongodb:
-    image: docker.io/library/mongo:5.0  # ./components/weaver
+    image: docker.io/library/mongo:9.0  # ./components/weaver
   weaver-worker:
     image: docker.io/pavics/weaver:6.18.0-worker  # ./components/weaver
   stac:
@@ -46,7 +46,7 @@ services:
   cowbird:
     image: docker.io/pavics/cowbird:2.8.1-webservice  # ./components/cowbird
   cowbird-mongodb:
-    image: docker.io/library/mongo:5.0  # ./components/cowbird
+    image: docker.io/library/mongo:9.0  # ./components/cowbird
   cowbird-worker:
     image: docker.io/pavics/cowbird:2.8.1-worker  # ./components/cowbird
   dggs:
