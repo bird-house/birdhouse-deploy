@@ -60,7 +60,7 @@ services:
   grafana:
     image: docker.io/grafana/grafana:7.0.3  # ./components/monitoring
   node-exporter:
-    image: quay.io/prometheus/node-exporter:v1.0.0  # ./components/monitoring
+    image: quay.io/prometheus/node-exporter:v1.13.1  # ./components/monitoring
   prometheus:
     image: docker.io/prom/prometheus:v2.53.3  # ./components/monitoring
   s3:
