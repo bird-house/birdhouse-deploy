@@ -30,7 +30,7 @@ services:
   postgres-magpie:
     image: docker.io/library/postgres:9.6  # ./components/magpie
   docker-proxy:
-    image: docker.io/tecnativa/docker-socket-proxy:0.1.1  # ./components/weaver
+    image: docker.io/tecnativa/docker-socket-proxy:3.4  # ./components/weaver
   weaver:
     image: docker.io/pavics/weaver:6.18.0-manager  # ./components/weaver
   weaver-mongodb:
