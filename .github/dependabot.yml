@@ -3,6 +3,8 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /.github/workflows
+    labels:
+      - "ci/actions"
     commit-message:
       include: scope
       # Skip comment specifically for Jenkins CI builds on CRIM infrastructure
@@ -27,6 +29,13 @@ updates:
     directories:
       - /.github
       - /tests
+    labels:
+      - "ci/python"
+    commit-message:
+      include: scope
+      # Skip comment specifically for Jenkins CI builds on CRIM infrastructure
+      # [skip ci] cannot be used here in order for auto-accept-ci-changes.yml to function
+      prefix: "[skip jenkins] "
     schedule:
       interval: "quarterly"
     groups:
@@ -37,5 +46,19 @@ updates:
           - patch
           - minor
           - major
+    cooldown:
+      default-days: 7
+  - package-ecosystem: docker-compose
+    directories:
+      - /.dependabot/
+    labels:
+      - "ci/docker"
+    commit-message:
+      include: scope
+      # Skip comment specifically for Jenkins CI builds on CRIM infrastructure
+      # The update to the dependabot PR made by update-docker-dependabot-prs.yml will run the Jenkins tests
+      prefix: "[skip jenkins] "
+    schedule:
+      interval: "quarterly"
     cooldown:
       default-days: 7
