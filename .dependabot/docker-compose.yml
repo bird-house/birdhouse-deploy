@@ -26,7 +26,7 @@ services:
   finch:
     image: docker.io/birdhouse/finch:version-0.14.0  # ./components/finch
   magpie:
-    image: docker.io/pavics/magpie:5.2.0  # ./components/magpie
+    image: docker.io/pavics/magpie:5.5.0  # ./components/magpie
   postgres-magpie:
     image: docker.io/library/postgres:9.6  # ./components/magpie
   docker-proxy:
