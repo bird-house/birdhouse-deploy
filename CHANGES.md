@@ -25,6 +25,10 @@
   `pull_request_target` since github secrets are not available to `pull_request` actions.
 
 
+## Changes
+
+- update grafana/grafana from 7.0.3 to 13.3.2
+
 [2.35.0](https://github.com/bird-house/birdhouse-deploy/tree/2.35.0) (2026-11-30)
 ------------------------------------------------------------------------------------------------------------------
 
