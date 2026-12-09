@@ -22,7 +22,7 @@ services:
   stac-browser:
     image: ghcr.io/crim-ca/stac-browser:5.1.0-rc.0-crim  # ./components/stac-browser
   jupyterhub:
-    image: docker.io/pavics/jupyterhub:5.5.0-20260710  # ./components/jupyterhub
+    image: docker.io/pavics/jupyterhub:6.1.1-20261103  # ./components/jupyterhub
   finch:
     image: docker.io/birdhouse/finch:version-0.14.0  # ./components/finch
   magpie:
