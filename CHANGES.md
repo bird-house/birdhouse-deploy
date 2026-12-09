@@ -25,6 +25,10 @@
   `pull_request_target` since github secrets are not available to `pull_request` actions.
 
 
+## Changes
+
+- update crim-ca/stac-app from 2.4.1 to 2.5.0
+
 [2.35.0](https://github.com/bird-house/birdhouse-deploy/tree/2.35.0) (2026-11-30)
 ------------------------------------------------------------------------------------------------------------------
 
