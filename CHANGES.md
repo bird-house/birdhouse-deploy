@@ -25,6 +25,10 @@
   `pull_request_target` since github secrets are not available to `pull_request` actions.
 
 
+## Changes
+
+- update pavics/jupyterhub from 5.5.0-20260710 to 6.1.1-20261103
+
 [2.35.0](https://github.com/bird-house/birdhouse-deploy/tree/2.35.0) (2026-11-30)
 ------------------------------------------------------------------------------------------------------------------
 
