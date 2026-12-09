@@ -15,7 +15,15 @@
 [Unreleased](https://github.com/bird-house/birdhouse-deploy/tree/master) (latest)
 ------------------------------------------------------------------------------------------------------------------
 
-[//]: # (list changes here, using '-' for each new entry, remove this when items are added)
+## Fixes
+
+- Fix github actions related to dependabot docker image updates
+
+  Fixes a typo in `create-full-compose-definition.yml` which was preventing it from running.
+
+  Also changes the `on` condition in `update-docker-dependabot-prs.yml` from `pull_request` to
+  `pull_request_target` since github secrets are not available to `pull_request` actions.
+
 
 [2.35.0](https://github.com/bird-house/birdhouse-deploy/tree/2.35.0) (2026-11-30)
 ------------------------------------------------------------------------------------------------------------------
