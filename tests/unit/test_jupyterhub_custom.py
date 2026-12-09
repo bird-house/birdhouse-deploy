@@ -1,4 +1,5 @@
 import asyncio
+from functools import partial
 from http.cookies import Morsel
 import importlib
 import json
@@ -26,6 +27,9 @@ def jupyterhub_custom(jupyterhub_custom_initial_load):
 
 TEST_ENV = {
     "JUPYTERHUB_USER_DATA_DIR": "user-data",
+    "JUPYTERHUB_GROUP_DATA_DIR": "group-data",
+    "JUPYTERHUB_GROUP_DATA_SUBDIR_NAME": "shared",
+    "JUPYTER_SERVICE_NAME": "jupyter",
     "WORKSPACE_DIR": "workspace",
     "JUPYTER_GOOGLE_DRIVE_SETTINGS": "drive-settings",
     "JUPYTERHUB_RESOURCE_LIMITS": "",
@@ -97,6 +101,18 @@ class TestConstants:
         assert constants.WORKSPACE_DIR == TEST_ENV["WORKSPACE_DIR"]
         self.check_required("WORKSPACE_DIR", constants, monkeypatch)
 
+    def test_JUPYTERHUB_GROUP_DATA_DIR(self, constants, monkeypatch):
+        assert constants.JUPYTERHUB_GROUP_DATA_DIR == TEST_ENV["JUPYTERHUB_GROUP_DATA_DIR"]
+        self.check_required("JUPYTERHUB_GROUP_DATA_DIR", constants, monkeypatch)
+
+    def test_JUPYTERHUB_GROUP_DATA_SUBDIR_NAME(self, constants, monkeypatch):
+        assert constants.JUPYTERHUB_GROUP_DATA_SUBDIR_NAME == TEST_ENV["JUPYTERHUB_GROUP_DATA_SUBDIR_NAME"]
+        self.check_required("JUPYTERHUB_GROUP_DATA_SUBDIR_NAME", constants, monkeypatch)
+
+    def test_JUPYTER_SERVICE_NAME(self, constants, monkeypatch):
+        assert constants.JUPYTER_SERVICE_NAME == TEST_ENV["JUPYTER_SERVICE_NAME"]
+        self.check_required("JUPYTER_SERVICE_NAME", constants, monkeypatch)
+
     def test_HOST_USER_DATA_DIR(self, constants):
         assert constants.HOST_USER_DATA_DIR == os.path.join(TEST_ENV["WORKSPACE_DIR"], "{username}")
 
@@ -138,14 +154,6 @@ class TestConstants:
     def test_BIRDHOUSE_FQDN_PUBLIC(self, constants, monkeypatch):
         assert constants.BIRDHOUSE_FQDN_PUBLIC == TEST_ENV["BIRDHOUSE_FQDN_PUBLIC"]
         self.check_required("BIRDHOUSE_FQDN_PUBLIC", constants, monkeypatch)
-
-    def test_JUPYTERHUB_AUTHENTICATOR_AUTHORIZATION_URL(self, constants, monkeypatch):
-        assert (
-            constants.JUPYTERHUB_AUTHENTICATOR_AUTHORIZATION_URL
-            == TEST_ENV["JUPYTERHUB_AUTHENTICATOR_AUTHORIZATION_URL"]
-        )
-        monkeypatch.delenv("JUPYTERHUB_AUTHENTICATOR_AUTHORIZATION_URL")
-        assert reload(constants).JUPYTERHUB_AUTHENTICATOR_AUTHORIZATION_URL == ""
 
     def test_JUPYTERHUB_CRYPT_KEY_IS_SET(self, constants, monkeypatch):
         assert constants.JUPYTERHUB_CRYPT_KEY_IS_SET == bool(TEST_ENV["JUPYTERHUB_CRYPT_KEY"])
@@ -411,6 +419,16 @@ class TestCustomDockerSpawner:
 
     class TestPreSpawnHook:
         @pytest.fixture
+        def user_scopes(self):
+            return []
+
+        @pytest.fixture(autouse=True)
+        def mock_user_scopes(self, user_scopes):
+            with patch("jupyterhub.scopes.get_scopes_for") as mock:
+                mock.return_value = user_scopes
+                yield mock
+
+        @pytest.fixture
         def generate_spawner_inst(self):
             def _(spawner, name="user"):
                 spawner_inst = spawner.CustomDockerSpawner()
@@ -421,6 +439,11 @@ class TestCustomDockerSpawner:
                 return spawner_inst
 
             return _
+
+        @pytest.fixture(autouse=True)
+        def subprocess_call_mock(self):
+            with patch("subprocess.call") as mock:
+                yield mock
 
         @pytest.fixture(autouse=True)
         def work_in_tmp_dir(self, constants, spawner, tmp_path):
@@ -491,22 +514,64 @@ class TestCustomDockerSpawner:
                     },
                 }
 
+        class TestAddSharedDir:
+            def test_updates_volumes(self, spawner, generate_spawner_inst, constants, user_scopes):
+                user_scopes.extend(["custom:birdhouse:rw!group=example1", "custom:birdhouse:ro!group=example2"])
+                spawner_inst = generate_spawner_inst(spawner)
+                spawner_inst.run_pre_spawn_hook()
+                assert spawner_inst.volumes[os.path.join(constants.JUPYTERHUB_GROUP_DATA_DIR, "example1")] == {
+                    "bind": os.path.join(constants.NOTEBOOK_DIR, constants.JUPYTERHUB_GROUP_DATA_SUBDIR_NAME, "example1"),
+                    "mode": "rw"
+                }
+                assert spawner_inst.volumes[os.path.join(constants.JUPYTERHUB_GROUP_DATA_DIR, "example2")] == {
+                    "bind": os.path.join(constants.NOTEBOOK_DIR, constants.JUPYTERHUB_GROUP_DATA_SUBDIR_NAME, "example2"),
+                    "mode": "ro"
+                }
+
+            def test_no_updates_volume_when_no_extra_scopes(self, spawner, generate_spawner_inst, constants):
+                spawner_inst = generate_spawner_inst(spawner)
+                spawner_inst.run_pre_spawn_hook()
+                assert not any(k.startswith(constants.JUPYTERHUB_GROUP_DATA_DIR) for k in spawner_inst.volumes)
+
         class TestCreateDir:
             def test_creates_jupyterhub_user_dir(self, spawner, constants, generate_spawner_inst):
                 spawner_inst = generate_spawner_inst(spawner)
                 spawner_inst.run_pre_spawn_hook()
                 assert os.path.isdir(os.path.join(constants.JUPYTERHUB_DATA_DIR, spawner_inst.user.name))
 
-            def test_ownership_change_jupyterhub_user_dir(self, spawner, constants, generate_spawner_inst):
+            def test_ownership_change_jupyterhub_user_dir(self, spawner, constants, generate_spawner_inst, subprocess_call_mock):
                 spawner_inst = generate_spawner_inst(spawner)
-                with patch("subprocess.call") as mock:
-                    spawner_inst.run_pre_spawn_hook()
-                    assert mock.call_args_list[0][0][0] == [
-                        "chown",
-                        "-R",
-                        f"{constants.USER_WORKSPACE_UID}:{constants.USER_WORKSPACE_GID}",
-                        os.path.join(constants.JUPYTERHUB_DATA_DIR, spawner_inst.user.name),
-                    ]
+                spawner_inst.run_pre_spawn_hook()
+                assert subprocess_call_mock.call_args_list[0][0][0] == [
+                    "chown",
+                    "-R",
+                    f"{constants.USER_WORKSPACE_UID}:{constants.USER_WORKSPACE_GID}",
+                    os.path.join(constants.JUPYTERHUB_DATA_DIR, spawner_inst.user.name),
+                ]
+
+            def test_creates_shared_dir(self, spawner, constants, generate_spawner_inst, user_scopes):
+                user_scopes.extend(["custom:birdhouse:rw!group=example1", "custom:birdhouse:ro!group=example2"])
+                spawner_inst = generate_spawner_inst(spawner)
+                spawner_inst.run_pre_spawn_hook()
+                assert os.path.isdir(os.path.join(constants.JUPYTERHUB_GROUP_DATA_DIR, "example1"))
+                assert os.path.isdir(os.path.join(constants.JUPYTERHUB_GROUP_DATA_DIR, "example2"))
+
+            def test_ownership_change_shared_dirs(self, spawner, constants, generate_spawner_inst, subprocess_call_mock, user_scopes):
+                user_scopes.extend(["custom:birdhouse:rw!group=example1", "custom:birdhouse:ro!group=example2"])
+                spawner_inst = generate_spawner_inst(spawner)
+                spawner_inst.run_pre_spawn_hook()
+                assert subprocess_call_mock.call_args_list[1][0][0] == [
+                    "chown",
+                    "-R",
+                    f"{constants.USER_WORKSPACE_UID}:{constants.USER_WORKSPACE_GID}",
+                    os.path.join(constants.JUPYTERHUB_GROUP_DATA_DIR, "example1"),
+                ]
+                assert subprocess_call_mock.call_args_list[2][0][0] == [
+                    "chown",
+                    "-R",
+                    f"{constants.USER_WORKSPACE_UID}:{constants.USER_WORKSPACE_GID}",
+                    os.path.join(constants.JUPYTERHUB_GROUP_DATA_DIR, "example2"),
+                ]
 
             def test_creates_workspace_symlink(self, spawner, constants, generate_spawner_inst):
                 spawner_inst = generate_spawner_inst(spawner)
@@ -516,25 +581,23 @@ class TestCustomDockerSpawner:
                 assert os.path.islink(link_path)
                 assert os.path.realpath(link_path) == target_path
 
-            def test_ownership_change_workspace_symlink(self, spawner, constants, generate_spawner_inst):
+            def test_ownership_change_workspace_symlink(self, spawner, constants, generate_spawner_inst, subprocess_call_mock):
                 spawner_inst = generate_spawner_inst(spawner)
-                with patch("subprocess.call") as mock:
-                    spawner_inst.run_pre_spawn_hook()
-                    assert mock.call_args_list[1][0][0] == [
-                        "chown",
-                        f"{constants.USER_WORKSPACE_UID}:{constants.USER_WORKSPACE_GID}",
-                        os.path.join(constants.WORKSPACE_DIR, spawner_inst.user.name),
-                    ]
+                spawner_inst.run_pre_spawn_hook()
+                assert subprocess_call_mock.call_args_list[1][0][0] == [
+                    "chown",
+                    f"{constants.USER_WORKSPACE_UID}:{constants.USER_WORKSPACE_GID}",
+                    os.path.join(constants.WORKSPACE_DIR, spawner_inst.user.name),
+                ]
 
-            def test_cowbird_not_enabled(self, spawner, constants, generate_spawner_inst):
+            def test_cowbird_not_enabled(self, spawner, constants, generate_spawner_inst, subprocess_call_mock):
                 constants.WORKSPACE_DIR = constants.JUPYTERHUB_DATA_DIR
                 constants.COWBIRD_ENABLED = False
                 spawner_inst = generate_spawner_inst(spawner)
                 link_path = os.path.join(constants.WORKSPACE_DIR, spawner_inst.user.name)
-                with patch("subprocess.call") as mock:
-                    spawner_inst.run_pre_spawn_hook()
-                    assert not os.path.islink(link_path)
-                    assert mock.call_count == 1
+                spawner_inst.run_pre_spawn_hook()
+                assert not os.path.islink(link_path)
+                assert subprocess_call_mock.call_count == 1
 
         class TestLimitResources:
             def test_user_is_demo(self, spawner, constants, generate_spawner_inst):
@@ -621,11 +684,60 @@ class TestCustomDockerSpawner:
                 spawner_inst.run_pre_spawn_hook()
                 assert mock.call_args == ((spawner_inst,),)
 
-# @pytest.mark.asyncio
 class TestMagpieAuthenticator:
     @pytest.fixture
     def authenticator(self, mock_env):
         yield reload(importlib.import_module("jupyterhub_custom.magpie_authenticator"))
+
+    @pytest.fixture(autouse=True)
+    def auth_mock(self):
+        with patch("requests.post") as mock:
+            mock.return_value.ok = True
+            yield mock
+
+    @pytest.fixture
+    def user_data_resp(self):
+        mock = Mock()
+        mock.ok = True
+        mock.json.return_value = {
+            "user": {"user_name": "user1", "group_names": ["group1", "group2"]}
+        }
+        yield mock
+
+    @pytest.fixture
+    def permissions_resp(self):
+        mock = Mock()
+        mock.ok = True
+        mock.json.return_value = {
+            "service": {
+                "permissions": [
+                    {"name": "access", "access": "allow"},
+                    {"name": "admin", "access": "allow"},
+                    {"name": "spawn", "access": "allow"},
+                ],
+                "resources": {
+                    0: {"resource_name": "r1", "permissions": [{"name": "read", "access": "allow"}]},
+                    1: {"resource_name": "r2", "permissions": [{"name": "readwrite", "access": "allow"}]},
+                    2: {"resource_name": "r3", "permissions": [
+                        {"name": "read", "access": "allow"},
+                        {"name": "readwrite", "access": "allow"}
+                    ]},
+                    3: {"resource_name": "r4", "permissions": [
+                        {"name": "read", "access": "deny"},
+                        {"name": "readwrite", "access": "allow"}
+                    ]},
+                    4: {"resource_name": "r5", "permissions": [
+                        {"name": "read", "access": "allow"},
+                        {"name": "readwrite", "access": "deny"}
+                    ]}
+                }
+            }
+        }
+        yield mock
+
+    @pytest.fixture
+    def auth_data(self):
+        yield {"username": "user1", "password": "pwd123"}
 
     class TestLogoutHandler:
         @pytest.fixture
@@ -658,9 +770,6 @@ class TestMagpieAuthenticator:
         def test_public_fqdn(self, magpie_authenticator, constants):
             assert magpie_authenticator.public_fqdn == constants.BIRDHOUSE_FQDN_PUBLIC
 
-        def test_authorization_url(self, magpie_authenticator, constants):
-            assert magpie_authenticator.authorization_url == constants.JUPYTERHUB_AUTHENTICATOR_AUTHORIZATION_URL
-
         def test_enable_auth_state(self, magpie_authenticator, constants):
             assert magpie_authenticator.enable_auth_state == constants.JUPYTERHUB_CRYPT_KEY_IS_SET
 
@@ -671,22 +780,38 @@ class TestMagpieAuthenticator:
             assert magpie_authenticator.get_handlers({}) == [("/logout", authenticator.MagpieLogoutHandler)]
 
         @pytest.mark.asyncio
+        class TestLoadManagedRoles:
+            async def test_crypt_key_is_set(self, magpie_authenticator, constants):
+                constants.JUPYTERHUB_CRYPT_KEY_IS_SET = True
+                data = await magpie_authenticator.load_managed_roles()
+                assert len(data) == 1
+                assert data[0]["name"] == "server"
+                assert data[0]["scopes"] == [
+                    "access:servers!user",
+                    "read:users:activity!user",
+                    "users:activity!user",
+                    "admin:auth_state!user",
+                ]
+
+            async def test_crypt_key_not_set(self, magpie_authenticator, constants):
+                constants.JUPYTERHUB_CRYPT_KEY_IS_SET = False
+                assert await magpie_authenticator.load_managed_roles() == []
+
+        @pytest.mark.asyncio
         class TestAuthenticate:
             @pytest.fixture(autouse=True)
-            def auth_mock(self):
-                with patch("requests.post") as mock:
+            def magpie_data_requests_mock(self, user_data_resp, permissions_resp):
+                with patch("requests.get") as mock:
+                    mock.side_effect = [user_data_resp, permissions_resp]
                     yield mock
 
-            @pytest.fixture(autouse=True)
-            def authz_mock(self):
-                with patch("requests.get") as mock:
-                    mock.side_effect = [
-                        Mock(),
-                    ]
+            @pytest.fixture
+            def handler(self):
+                return MagicMock()
 
             @pytest.fixture
-            def auth_data(self):
-                yield {"username": "user1", "password": "pwd123"}
+            def authenticate(self, magpie_authenticator, auth_data, handler):
+                return partial(magpie_authenticator.authenticate, handler, auth_data)
 
             async def test_post_username_password(self, auth_mock, auth_data, magpie_authenticator):
                 with patch("requests.get"):
@@ -698,141 +823,180 @@ class TestMagpieAuthenticator:
                     "provider_name": magpie_authenticator.default_provider,
                 }
 
-            async def test_bad_initial_response(self, auth_mock, auth_data, magpie_authenticator):
+            async def test_not_authenticated(self, auth_mock, authenticate):
                 auth_mock.return_value.ok = False
-                assert await magpie_authenticator.authenticate(MagicMock(), auth_data) is None
+                assert await authenticate() is None
 
-            async def test_not_authenticated(self, auth_mock, auth_data, magpie_authenticator):
-                auth_mock.return_value.ok = False
-                assert await magpie_authenticator.authenticate(MagicMock(), auth_data) is None
+            async def test_not_authorized_to_access_user_data(self, user_data_resp, authenticate):
+                user_data_resp.ok = False
+                assert await authenticate() is None
 
-            async def test_not_authorized(self, auth_mock, auth_data, magpie_authenticator):
-                auth_mock.return_value.ok = True
-                with patch("requests.get") as authz_mock:
-                    authz_mock.return_value.ok = False
-                    assert await magpie_authenticator.authenticate(MagicMock(), auth_data) is None
+            async def test_not_authorized_to_access_permission_data(self, permissions_resp, authenticate):
+                permissions_resp.ok = False
+                assert await authenticate() is None
 
-            async def test_no_userdata(self, auth_mock, auth_data, magpie_authenticator):
-                auth_mock.return_value.ok = True
-                with patch("requests.get") as authz_mock:
-                    first_resp, second_resp = Mock(), Mock()
-                    first_resp.ok = True
-                    second_resp.ok = False
-                    authz_mock.side_effect = [first_resp, second_resp]
-                    assert await magpie_authenticator.authenticate(MagicMock(), auth_data) is None
+            async def test_return_name_group(self, authenticate):
+                data = await authenticate()
+                data["name"] == "user1"
+                data["groups"] == ["group1", "group2"]
 
-            async def test_no_check_authorized(self, auth_mock, auth_data, magpie_authenticator):
-                auth_mock.return_value.ok = True
-                magpie_authenticator.authorization_url = ""
-                with patch("requests.get") as authz_mock:
-                    authz_mock.return_value.ok = True
-                    assert await magpie_authenticator.authenticate(MagicMock(), auth_data) is not None
+            async def test_no_return_groups_if_not_manage_groups(self, authenticate, magpie_authenticator):
+                magpie_authenticator.manage_groups = False
+                data = await authenticate()
+                assert "groups" not in data
 
-            async def test_return_name_group(self, auth_data, magpie_authenticator):
-                with patch("requests.get") as authz_mock:
-                    first_resp, second_resp = Mock(), Mock()
-                    second_resp.json.return_value = {
-                        "user": {"user_name": "user1", "group_names": ["group1", "group2"]}
+            async def test_no_return_roles_if_not_manage_roles(self, authenticate, magpie_authenticator):
+                magpie_authenticator.manage_roles = False
+                data = await authenticate()
+                assert "roles" not in data
+
+            async def test_return_magpie_cookies_if_authstate(self, auth_mock, authenticate, magpie_authenticator):
+                auth_mock.return_value.cookies = requests.cookies.RequestsCookieJar()
+                auth_mock.return_value.cookies.set("test", "value")
+                magpie_authenticator.enable_auth_state = True
+                data = await authenticate()
+                assert data["auth_state"] == {"magpie_cookies": {"test": "value"}}
+
+            async def test_no_return_magpie_cookies_if_no_authstate(self, auth_mock, authenticate, magpie_authenticator):
+                auth_mock.return_value.cookies = requests.cookies.RequestsCookieJar()
+                auth_mock.return_value.cookies.set("test", "value")
+                magpie_authenticator.enable_auth_state = False
+                data = await authenticate()
+                assert "auth_state" not in data
+
+            async def test_set_cookie(self, auth_mock, handler, authenticate):
+                auth_mock.return_value.cookies = requests.cookies.RequestsCookieJar()
+                auth_mock.return_value.cookies.set("test", "value")
+                await authenticate()
+                assert handler.set_cookie.call_args.kwargs["name"] == "test"
+                assert handler.set_cookie.call_args.kwargs["value"] == "value"
+                assert handler.set_cookie.call_args.kwargs["domain"] == "example.com"
+
+            async def test_user_role_can_access_auth_state_when_crypt_key_is_set(self, authenticate, constants):
+                constants.JUPYTERHUB_CRYPT_KEY_IS_SET = True
+                data = await authenticate()
+                user_role = next(r for r in data["roles"] if r["name"] == "user")
+                assert set(user_role["scopes"]) == {"users!user", "tokens!user", "admin:auth_state!user"}
+
+            async def test_user_role_cannot_access_auth_state_when_crypt_key_not_set(self, authenticate, constants):
+                constants.JUPYTERHUB_CRYPT_KEY_IS_SET = False
+                data = await authenticate()
+                user_role = next(r for r in data["roles"] if r["name"] == "user")
+                assert set(user_role["scopes"]) == {"users!user", "tokens!user"}
+
+            class TestMagpiePermissions:
+                @pytest.fixture
+                def all_permissions(self, permissions_resp):
+                    return permissions_resp.json.return_value["service"]["permissions"]
+
+                @pytest.fixture
+                def access_permission(self, all_permissions):
+                    return next(p for p in all_permissions if p["name"] == "access")
+
+                @pytest.fixture
+                def admin_permission(self, all_permissions):
+                    return next(p for p in all_permissions if p["name"] == "admin")
+
+                @pytest.fixture
+                def spawn_permission(self, all_permissions):
+                    return next(p for p in all_permissions if p["name"] == "spawn")
+
+                async def test_auth_access_allow(self, access_permission, authenticate):
+                    access_permission["access"] = "allow"
+                    assert await authenticate()
+
+                async def test_auth_access_deny(self, access_permission, authenticate):
+                    access_permission["access"] = "deny"
+                    assert await authenticate() is None
+
+                async def test_auth_admin_allow(self, admin_permission, authenticate):
+                    admin_permission["access"] = "allow"
+                    data = await authenticate()
+                    scopes = {scope for role in data["roles"] for scope in role["scopes"]}
+                    admin_scopes = {"admin-ui", "admin:users", "admin:servers", "admin:groups"}
+                    assert (admin_scopes & scopes) == admin_scopes
+
+                async def test_auth_admin_deny(self, admin_permission, authenticate):
+                    admin_permission["access"] = "deny"
+                    data = await authenticate()
+                    scopes = {scope for role in data["roles"] for scope in role["scopes"]}
+                    assert not {"admin-ui", "admin:users", "admin:servers", "admin:groups"} & scopes
+
+                async def test_auth_spawn_allow(self, spawn_permission, authenticate):
+                    spawn_permission["access"] = "allow"
+                    data = await authenticate()
+                    scopes = {scope for role in data["roles"] for scope in role["scopes"]}
+                    spawn_scopes = {"access:servers!user", "servers!user"}
+                    assert (spawn_scopes & scopes) == spawn_scopes
+
+                async def test_auth_spawn_deny(self, spawn_permission, authenticate):
+                    spawn_permission["access"] = "deny"
+                    data = await authenticate()
+                    scopes = {scope for role in data["roles"] for scope in role["scopes"]}
+                    assert not {"access:servers!user", "servers!user"} & scopes
+
+                async def test_dir_scopes(self, authenticate):
+                    data = await authenticate()
+                    scopes = {scope for role in data["roles"] for scope in role["scopes"]}
+                    dir_scopes = {
+                        "custom:birdhouse:ro!group=r1",
+                        "custom:birdhouse:rw!group=r2",
+                        "custom:birdhouse:rw!group=r3",
+                        "custom:birdhouse:rw!group=r4",
+                        "custom:birdhouse:ro!group=r5",
                     }
-                    authz_mock.side_effect = [first_resp, second_resp]
-                    data = await magpie_authenticator.authenticate(MagicMock(), auth_data)
-                    data["name"] == "user1"
-                    data["groups"] == ["group1", "group2"]
-
-            async def test_return_magpie_cookies_if_authstate(self, auth_mock, auth_data, magpie_authenticator):
-                with patch("requests.get") as authz_mock:
-                    first_resp, second_resp = Mock(), Mock()
-                    second_resp.json.return_value = {
-                        "user": {"user_name": "user1", "group_names": ["group1", "group2"]}
-                    }
-                    authz_mock.side_effect = [first_resp, second_resp]
-                    auth_mock.return_value.cookies = requests.cookies.RequestsCookieJar()
-                    auth_mock.return_value.cookies.set("test", "value")
-                    magpie_authenticator.enable_auth_state = True
-                    data = await magpie_authenticator.authenticate(MagicMock(), auth_data)
-                    assert data["auth_state"] == {"magpie_cookies": {"test": "value"}}
-
-            async def test_no_return_magpie_cookies_if_no_authstate(self, auth_mock, auth_data, magpie_authenticator):
-                with patch("requests.get") as authz_mock:
-                    first_resp, second_resp = Mock(), Mock()
-                    second_resp.json.return_value = {
-                        "user": {"user_name": "user1", "group_names": ["group1", "group2"]}
-                    }
-                    authz_mock.side_effect = [first_resp, second_resp]
-                    auth_mock.return_value.cookies = requests.cookies.RequestsCookieJar()
-                    auth_mock.return_value.cookies.set("test", "value")
-                    magpie_authenticator.enable_auth_state = False
-                    data = await magpie_authenticator.authenticate(MagicMock(), auth_data)
-                    assert "auth_state" not in data
-
-            async def test_set_cookie(self, auth_mock, auth_data, magpie_authenticator):
-                with patch("requests.get") as authz_mock:
-                    first_resp, second_resp = Mock(), Mock()
-                    second_resp.json.return_value = {
-                        "user": {"user_name": "user1", "group_names": ["group1", "group2"]}
-                    }
-                    authz_mock.side_effect = [first_resp, second_resp]
-                    handler = Mock()
-                    auth_mock.return_value.cookies = requests.cookies.RequestsCookieJar()
-                    auth_mock.return_value.cookies.set("test", "value")
-                    await magpie_authenticator.authenticate(handler, auth_data)
-                    assert handler.set_cookie.call_args.kwargs["name"] == "test"
-                    assert handler.set_cookie.call_args.kwargs["value"] == "value"
-                    assert handler.set_cookie.call_args.kwargs["domain"] == "example.com"
+                    assert (dir_scopes & scopes) == dir_scopes
 
         @pytest.mark.asyncio
         class TestRefreshUser:
             @pytest.fixture(autouse=True)
-            def authz_mock(self):
+            def magpie_data_requests_mock(self, permissions_resp):
                 with patch("requests.get") as mock:
+                    mock.return_value = permissions_resp
                     yield mock
 
             async def test_auth_state_disabled(self, magpie_authenticator):
                 magpie_authenticator.enable_auth_state = False
-                magpie_authenticator.authorization_url = "http://example.com/auth/test"
                 user = Mock()
                 user.get_auth_state = AsyncMock(return_value={"something": "here"})
                 assert await magpie_authenticator.refresh_user(user) is True
 
             async def test_auth_state_unset(self, magpie_authenticator):
                 magpie_authenticator.enable_auth_state = True
-                magpie_authenticator.authorization_url = "http://example.com/auth/test"
                 user = Mock()
                 user.get_auth_state = AsyncMock(return_value=None)
                 assert await magpie_authenticator.refresh_user(user) is True
 
-            async def test_authorization_url_unset(self, magpie_authenticator):
+            async def test_magpie_cookies_valid(self, magpie_authenticator):
                 magpie_authenticator.enable_auth_state = True
-                magpie_authenticator.authorization_url = ""
-                user = Mock()
-                user.get_auth_state = AsyncMock(return_value={"something": "here"})
-                assert await magpie_authenticator.refresh_user(user) is True
-
-            async def test_magpie_cookies_valid(self, authz_mock, magpie_authenticator):
-                magpie_authenticator.enable_auth_state = True
-                magpie_authenticator.authorization_url = "http://example.com/auth/test"
                 user = Mock()
                 user.get_auth_state = AsyncMock(return_value={"magpie_cookies": {"test": "cookie"}})
-                authz_mock.return_value.ok = True
                 assert await magpie_authenticator.refresh_user(user) is True
 
-            async def test_magpie_cookies_invalid(self, authz_mock, magpie_authenticator):
+            async def test_magpie_cookies_invalid(self, permissions_resp, magpie_authenticator):
                 magpie_authenticator.enable_auth_state = True
-                magpie_authenticator.authorization_url = "http://example.com/auth/test"
                 user = Mock()
                 user.get_auth_state = AsyncMock(return_value={"magpie_cookies": {"test": "cookie"}})
-                authz_mock.return_value.ok = False
+                permissions_resp.ok = False
                 assert await magpie_authenticator.refresh_user(user) is False
 
-            async def test_magpie_cookies_invalid_clear_login_cookies(self, authz_mock, magpie_authenticator):
+            async def test_magpie_cookies_invalid_clear_login_cookies(self, permissions_resp, magpie_authenticator):
                 magpie_authenticator.enable_auth_state = True
-                magpie_authenticator.authorization_url = "http://example.com/auth/test"
                 user = Mock()
                 user.get_auth_state = AsyncMock(return_value={"magpie_cookies": {"test": "cookie"}})
-                authz_mock.return_value.ok = False
+                permissions_resp.ok = False
                 handler = Mock()
                 await magpie_authenticator.refresh_user(user, handler)
                 assert handler.clear_login_cookie.call_count == 1
+
+            async def test_magpie_no_access_permission(self, permissions_resp, magpie_authenticator):
+                magpie_authenticator.enable_auth_state = True
+                perms = permissions_resp.json.return_value["service"]["permissions"]
+                access_perm = next(p for p in perms if p["name"] == "access")
+                access_perm["access"] = "deny"
+                user = Mock()
+                user.get_auth_state = AsyncMock(return_value={"magpie_cookies": {"test": "cookie"}})
+                assert await magpie_authenticator.refresh_user(user) is False
 
         @pytest.mark.asyncio
         class TestPreSpawnStart:

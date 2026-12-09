@@ -1,13 +1,13 @@
 # -*- mode: yaml -*-
 providers:
-  jupyterhub:
+  ${JUPYTER_SERVICE_NAME}:
     # below URL is only used to fill in the required location in Magpie
     # actual auth validation is performed with Twitcher 'verify' endpoint without accessing this proxied URL
     url: http://proxy:80
     title: Jupyter
     public: true
     c4i: false
-    type: api
+    type: jupyter
     sync_type: api
 
 groups:
@@ -16,8 +16,8 @@ groups:
     discoverable: false
 
 permissions:
-  - service: jupyterhub
+  - service: ${JUPYTER_SERVICE_NAME}
     resource: /
-    permission: read
+    permission: admin
     group: ${JUPYTERHUB_ADMIN_GROUP_NAME}
     action: create
