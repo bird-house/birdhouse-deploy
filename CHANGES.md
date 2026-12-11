@@ -63,6 +63,11 @@
   - `JUPYTER_SERVICE_NAME`: Name of the Magpie service used to manage JupyterHub/Lab permissions
     - default: `jupyter`
 
+- Magpie version < 5.4.0 no longer supported
+
+  JupyterHub now requires that the Magpie version be at least `5.4.0`. If the Magpie version is being pinned to a
+  lower version in the local environment file, it must be updated to at least `5.4.0` for JupyterHub to work.
+
 ## Fixes
 
 - Fix github actions related to dependabot docker image updates
