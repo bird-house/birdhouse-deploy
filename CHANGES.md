@@ -15,7 +15,53 @@
 [Unreleased](https://github.com/bird-house/birdhouse-deploy/tree/master) (latest)
 ------------------------------------------------------------------------------------------------------------------
 
-[//]: # (list changes here, using '-' for each new entry, remove this when items are added)
+## Changes
+
+- Update how JupyterHub queries Magpie to get user permissions for the JupyterHub service.
+
+  Previously, users who belonged to the Magpie group named using the `JUPYTERHUB_ADMIN_GROUP_NAME` variable (default
+  `jupyterhub-admin`) were given admin access on JupyterHub as well. Now, the `admin` permission for the `Jupyter`
+  service will give the same access on JupyterHub.
+
+  Previously, users who had `read` permission for the `API` service named `jupyterhub` in Magpie were allowed
+  to log in to JupyterHub and spawn JupyterLab servers. These permissions are now handled by two separate permissions
+  under the `Jupyter` service named `JUPYTER_SERVICE_NAME` (default: `jupyter`).
+  The `access` permission allows users to log in and `spawn` allows users to spawn servers.
+
+  These are both breaking changes and will require administrators to manually update the Magpie permissions in order
+  to allow users to keep the same level of access on JupyterHub that they had prior to this change.
+  Please see the migration guide (`docs/migration_guide.rst`) for detailed instructions on how to migrate permissions.
+
+- Manage shared workspaces for JupyterHub through Magpie permissions
+
+  Users can now share workspaces on JupyterHub. Shared workspace access is managed through Magpie by creating a
+  directory resource under the `Jupyter` service named `JUPYTER_SERVICE_NAME` (default: `jupyter`). If a user is
+  given "read" or "readwrite" access to a directory resource, JupyterHub will then mount a directory in any newly
+  spawned JupyterLab server at `/notebook_dir/${JUPYTERHUB_GROUP_DATA_SUBDIR_NAME}/${dir_name}` where `dir_name`
+  is the name of the directory resource.
+
+  Users can either be given read only access ("read") or read/write access ("readwrite").
+  Read/write access permissions will override read permissions. This means that a user with "read-deny", and
+  "readwrite-allow" access will still be able to read and write to the directory.
+
+  Note that shared directories are mounted when the JupyterLab server is first spawned. This means that if
+  permissions on Magpie change, they will not affect any existing JupyterLab servers. A user would have to
+  log out and recreate their server in order for new changes to take effect.
+
+- Remove deprecated/unused configuration variables
+
+  - `JUPYTERHUB_AUTHENTICATOR_AUTHORIZATION_URL`: `MagpieAuthenticator` now accesses permissions through the
+    Magpie API directly
+  - `JUPYTERHUB_ADMIN_GROUP_NAME`: JupyterHub admin permissions are assigned through Magpie permissions now
+
+- Add new configuration variables
+
+  - `JUPYTERHUB_GROUP_DATA_DIR`: Folder on the host to persist shared workspace
+    - default: `${BIRDHOUSE_DATA_PERSIST_ROOT}/jupyterhub_group_data`
+  - `JUPYTERHUB_GROUP_DATA_SUBDIR_NAME`: Subfolder on the jupyterlab container to mount shared workspaces
+    - default: `shared`
+  - `JUPYTER_SERVICE_NAME`: Name of the Magpie service used to manage JupyterHub/Lab permissions
+    - default: `jupyter`
 
 [2.35.0](https://github.com/bird-house/birdhouse-deploy/tree/2.35.0) (2026-11-30)
 ------------------------------------------------------------------------------------------------------------------
