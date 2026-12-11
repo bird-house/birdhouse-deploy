@@ -33,6 +33,194 @@
   threddsConfig.xml file and a sample usage is provided in `env.local.example` to
   increase the OpenDap binary response max size to avoid having to chunk small datasets.
 
+[2.35.0](https://github.com/bird-house/birdhouse-deploy/tree/2.35.0) (2026-11-30)
+------------------------------------------------------------------------------------------------------------------
+
+## Changes
+
+- Add dependabot configuration to keep track of docker image dependencies
+
+  This allows dependabot to track and update docker images. Dependabot requires a
+  docker compose file where images are defined in plain text (not environment variables) so
+  this change also introduces two additional actions to support this requirement:
+
+  - `.github/workflows/create-full-compose-definition.yml`
+    - updates the file at `.dependabot/docker-compose.yml` which contains the docker image
+      definitions for all services in plain text.
+    - this runs whenever a change is made to a default docker image (as defined in one of the
+      `default.env` files.
+  - `.github/workflows/update-docker-dependabot-prs.yml`
+    - updates the relevant `default.env` file whenever dependabot creates a PR updating one
+      of the docker images.
+
+  The file at `.dependabot/docker-compose.yml` can also be manually updated by running the
+  new script at `birdhouse/scripts/create-docker-compose-files-for-dependabot.sh`. This script
+  is also used by the `create-full-compose-definition.yml` action.
+
+  In order to ensure that these scripts can properly identify and update the relevant docker image
+  versions, additional restrictions have been put on how docker images can be defined:
+
+  Docker images must be defined as an environment variable in the component's ``default.env``
+  file. For example:
+
+  ```sh
+  export X_VERSION=1.2.3
+  export X_IMAGE='image_name:${X_VERSION}'
+  ```
+
+  Or if a component uses the same version to update multiple images, the variable names can
+  optionally include a suffix. For example:
+
+  ```sh
+  export X_VERSION=1.2.3
+  export X_IMAGE_MANAGER='image_name:${X_VERSION}-manager'
+  export X_IMAGE_WORKER='image_name:${X_VERSION}-worker'
+  ```
+
+  What matters is that the shared prefix ``X`` is immediately followed by either ``_IMAGE`` or
+  ``_VERSION``.
+
+  When developing a new component or updating the variables for an existing component, the image
+  and version definitions must follow this format in order to be automatically updated.
+
+  If you wish to exclude this component from automatic updates then add the component path to the
+  ``EXCLUDE_COMPONENTS`` variable defined in ``birdhouse/scripts/dependabot-scripts.include.sh``.
+
+  In order to enforce these image format definitions a pre-commit hook has been added that will
+  ensure that image definitions conform to the format above.
+
+  As part of this update the following variables have been updated in order to conform to the format
+  described above:
+
+  - ``WEAVER_MANAGER_IMAGE`` has been updated to ``WEAVER_IMAGE_MANAGER``
+  - ``WEAVER_WORKER_IMAGE`` has been updated to ``WEAVER_IMAGE_WORKER``
+
+  If you are using these variable names in any external scripts or overriding the default values in a
+  local environment file, please update the variable names.
+
+- Add `bumpmyversion` support for the `migration_guide.rst` file
+
+  Add to the `.bumpversion.toml` configuration to support automatic version bumping for the migration guide file.
+
+  This updates the version header only if changes were made to this file in the `Unreleased` section. This also
+  will update the literal string `[Unreleased]` anywhere in the file to the current version.
+
+## Fixes
+
+- Weaver: fix typo in `post-docker-compose-up`
+
+  Fixes a typo introduces previously that prevented `post-docker-compose-up` file from running.
+
+[2.34.2](https://github.com/bird-house/birdhouse-deploy/tree/2.34.2) (2026-11-23)
+------------------------------------------------------------------------------------------------------------------
+
+## Changes
+
+- Weaver: update from version `6.16.0` to `6.18.0`
+
+  - Version [6.18.0](https://github.com/crim-ca/weaver/blob/master/CHANGES.rst#6180-2026-11-13) adjusts the
+    supported Python versions, but the Docker remains based on Python 3.13.
+  - Improves worlflow/process run provenance metadata.
+  - Support process metadata filtering by profiles of process, inputs and outputs.
+  - Support Zarr and Zarr+ZIP media-types (with converters).
+  - Support `OPTIONS` requests and better communicates supported content negotiation media-types.
+  - Multiple parsing and rendering fixes.
+  - Dependency updates and security fixes.
+
+- Weaver: provide `WEAVER_WPS_PROVIDERS_SKIP` option
+
+  Allows skipping the entire `post-docker-compose-up` operations that updates registered WPS providers.
+  This can save a lot of time when they are not expected to have any metadata changes since the processes
+  themselves are dynamically retrieved anyway.
+
+[2.34.1](https://github.com/bird-house/birdhouse-deploy/tree/2.34.1) (2026-11-23)
+------------------------------------------------------------------------------------------------------------------
+
+## Changes
+
+- Proxy: update nginx to 1.31.9
+
+  This update includes a security fix for [CVE-2026-123007](https://www.cve.org/CVERecord?id=CVE-2026-123007).
+
+[2.34.0](https://github.com/bird-house/birdhouse-deploy/tree/2.34.0) (2026-11-23)
+------------------------------------------------------------------------------------------------------------------
+
+## Changes
+
+- THREDDS: bump version from 5.5 to 5.10
+
+  Notable changes include:
+
+  - the entrypoint no longer calls `sync` which can cause the startup script to hang.
+  - update to tomcat version 11 and jdk version 17
+  - image no longer contains the [tdm](https://github.com/Unidata/tdm-docker) code (we aren't using this
+    but could be added as a separate service in the future if needed)
+
+  See the full changelogs for TDS in the [release notes](https://github.com/Unidata/tds/releases) and for
+  the docker image in the [changelog](https://github.com/Unidata/thredds-docker/blob/latest/CHANGELOG.md).
+
+  Note that this update required mounting some configuration files as `rw` instead of `ro` because an update
+  to the entrypoint script fails when running `chmod` on a read-only file.
+
+## Fixes
+
+- Postgres Update Script: Employ the common `COMPOSE_DIR` approach to allow custom overrides.
+
+[2.33.4](https://github.com/bird-house/birdhouse-deploy/tree/2.33.4) (2026-11-12)
+------------------------------------------------------------------------------------------------------------------
+
+## Changes
+
+- Magpie/Twitcher/Cowbird: security updates
+
+  All services have been updated to support more recent Python 3.14 versions.
+  However, they are not yet integrated at this point (still using 3.13 in Dockers).
+  Future releases might bump them to Python 3.14.
+  In the meantime, all their dependencies and base images have been updated with more recent versions.
+
+  - Magpie 5.2.0
+  - Twitcher 0.12.1
+  - Cowbird 2.8.1
+
+[2.33.3](https://github.com/bird-house/birdhouse-deploy/tree/2.33.3) (2026-11-03)
+------------------------------------------------------------------------------------------------------------------
+
+## Changes
+
+- STAC: update from `2.4.0` to `2.4.1`
+
+  Security fix [crim-ca/stac-app#112](https://github.com/crim-ca/stac-app/pull/112).
+
+- STAC Browser: update from `5.0.0` to `5.1.0`
+
+  Still using the custom build because of the `/stac-browser/` prefix during CI build.
+  [`crim-ca/stac-browser#v5.1.0-rc.0-crim`](https://github.com/crim-ca/stac-browser/releases/tag/v5.1.0-rc.0-crim)
+
+  Mostly to bring in new search capabilities and dependency updates.
+
+[2.33.2](https://github.com/bird-house/birdhouse-deploy/tree/2.33.2) (2026-11-02)
+------------------------------------------------------------------------------------------------------------------
+
+## Changes
+
+- Nginx: update to version `1.31.8`
+
+  This update contains security fixes for:
+
+  - [CVE-2026-15176](https://www.cve.org/CVERecord?id=CVE-2026-15176)
+  - [CVE-2026-93479](https://www.cve.org/CVERecord?id=CVE-2026-93479)
+  - [CVE-2026-95101](https://www.cve.org/CVERecord?id=CVE-2026-95101)
+  - [CVE-2026-97629](https://www.cve.org/CVERecord?id=CVE-2026-97629)
+  - [CVE-2026-97205](https://www.cve.org/CVERecord?id=CVE-2026-97205)
+  - [CVE-2026-90439](https://www.cve.org/CVERecord?id=CVE-2026-90439)
+  - [CVE-2026-42533](https://www.cve.org/CVERecord?id=CVE-2026-42533)
+  - [CVE-2026-60005](https://www.cve.org/CVERecord?id=CVE-2026-60005)
+  - [CVE-2026-56434](https://www.cve.org/CVERecord?id=CVE-2026-56434)
+  - [CVE-2026-42530](https://www.cve.org/CVERecord?id=CVE-2026-42530)
+  - [CVE-2026-42055](https://www.cve.org/CVERecord?id=CVE-2026-42055)
+  - [CVE-2026-48142](https://www.cve.org/CVERecord?id=CVE-2026-48142)
+
+
 [2.33.1](https://github.com/bird-house/birdhouse-deploy/tree/2.33.1) (2026-10-28)
 ------------------------------------------------------------------------------------------------------------------
 
@@ -92,8 +280,6 @@
 
 [2.32.2](https://github.com/bird-house/birdhouse-deploy/tree/2.32.2) (2026-09-30)
 ------------------------------------------------------------------------------------------------------------------
-
-[//]: # (list changes here, using '-' for each new entry, remove this when items are added)
 
 ## Changes
 
@@ -4761,8 +4947,6 @@ described for Weaver in
 
 [1.23.1](https://github.com/bird-house/birdhouse-deploy/tree/1.23.1) (2023-02-13)
 ------------------------------------------------------------------------------------------------------------------
-
-[//]: # (list changes here, using '-' for each new entry, remove this when items are added)
 
 ## Fixes
 - Vars in `DELAYED_EVAL` list are not expanded properly outside of `pavics-compose.sh`

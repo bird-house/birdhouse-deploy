@@ -10,10 +10,7 @@ services:
       WANTED_CONTEXT_ROOT_WARFILE_NAME: $TESTTHREDDS_WARFILE_NAME
       THREDDS_XMX_SIZE: $TESTTHREDDS_XMX_SIZE
       THREDDS_XMS_SIZE: $TESTTHREDDS_XMS_SIZE
-      TDM_PW: $TESTTHREDDS_TDM_PW
       TDS_HOST: $TESTTHREDDS_TDS_HOST
-      TDM_XMX_SIZE: $TESTTHREDDS_TDM_XMX_SIZE
-      TDM_XMS_SIZE: $TESTTHREDDS_TDM_XMS_SIZE
       TDS_CONTENT_ROOT_PATH: $TESTTHREDDS_TDS_CONTENT_ROOT_PATH
       TOMCAT_USER_ID: $TESTTHREDDS_TOMCAT_USER_ID
       TOMCAT_GROUP_ID: $TESTTHREDDS_TOMCAT_GROUP_ID
@@ -25,9 +22,9 @@ services:
       - ${THREDDS_DATASET_LOCATION_ON_HOST}:${THREDDS_DATASET_LOCATION_ON_CONTAINER}:ro
       - testwps_outputs:/testwps_outputs:ro
       - wps_outputs:${THREDDS_SERVICE_DATA_LOCATION_ON_CONTAINER}/wps_outputs:ro
-      - ./optional-components/testthredds/catalog.xml:/usr/local/tomcat/content/thredds/catalog.xml:ro
-      - ./optional-components/testthredds/threddsConfig.xml:/usr/local/tomcat/content/thredds/threddsConfig.xml:ro
-      - ./optional-components/testthredds/wmsConfig.xml:/usr/local/tomcat/content/thredds/wmsConfig.xml:ro
+      - ./optional-components/testthredds/catalog.xml:/usr/local/tomcat/content/thredds/catalog.xml
+      - ./optional-components/testthredds/threddsConfig.xml:/usr/local/tomcat/content/thredds/threddsConfig.xml
+      - ./optional-components/testthredds/wmsConfig.xml:/usr/local/tomcat/content/thredds/wmsConfig.xml
       - ./optional-components/testthredds/entrypointwrapper:/entrypointwrapper:ro
     entrypoint: /entrypointwrapper
     restart: always

@@ -8,10 +8,7 @@ services:
       BIRDHOUSE_FQDN_PUBLIC: $BIRDHOUSE_FQDN_PUBLIC
       THREDDS_XMX_SIZE: $THREDDS_XMX_SIZE
       THREDDS_XMS_SIZE: $THREDDS_XMS_SIZE
-      TDM_PW: $THREDDS_TDM_PW
       TDS_HOST: $THREDDS_TDS_HOST
-      TDM_XMX_SIZE: $THREDDS_TDM_XMX_SIZE
-      TDM_XMS_SIZE: $THREDDS_TDM_XMS_SIZE
       TDS_CONTENT_ROOT_PATH: $THREDDS_TDS_CONTENT_ROOT_PATH
       TOMCAT_USER_ID: $THREDDS_TOMCAT_USER_ID
       TOMCAT_GROUP_ID: $THREDDS_TOMCAT_GROUP_ID
@@ -21,9 +18,9 @@ services:
       - ${THREDDS_SERVICE_DATA_LOCATION_ON_HOST}:${THREDDS_SERVICE_DATA_LOCATION_ON_CONTAINER}
       - ${THREDDS_DATASET_LOCATION_ON_HOST}:${THREDDS_DATASET_LOCATION_ON_CONTAINER}
       - wps_outputs:${THREDDS_SERVICE_DATA_LOCATION_ON_CONTAINER}/wps_outputs
-      - ./components/thredds/catalog.xml:/usr/local/tomcat/content/thredds/catalog.xml:ro
-      - ./components/thredds/threddsConfig.xml:/usr/local/tomcat/content/thredds/threddsConfig.xml:ro
-      - ./components/thredds/wmsConfig.xml:/usr/local/tomcat/content/thredds/wmsConfig.xml:ro
+      - ./components/thredds/catalog.xml:/usr/local/tomcat/content/thredds/catalog.xml
+      - ./components/thredds/threddsConfig.xml:/usr/local/tomcat/content/thredds/threddsConfig.xml
+      - ./components/thredds/wmsConfig.xml:/usr/local/tomcat/content/thredds/wmsConfig.xml
       - ./components/thredds/entrypointwrapper:/entrypointwrapper:ro
     entrypoint: /entrypointwrapper
     restart: always
