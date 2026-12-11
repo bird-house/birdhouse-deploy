@@ -444,8 +444,10 @@ class TestCustomDockerSpawner:
         def work_in_tmp_dir(self, constants, spawner, tmp_path):
             constants.JUPYTERHUB_DATA_DIR = os.path.join(tmp_path, constants.JUPYTERHUB_DATA_DIR)
             constants.WORKSPACE_DIR = os.path.join(tmp_path, constants.WORKSPACE_DIR)
+            constants.JUPYTERHUB_GROUP_DATA_DIR = os.path.join(tmp_path, constants.JUPYTERHUB_GROUP_DATA_DIR)
             os.mkdir(constants.JUPYTERHUB_DATA_DIR)
             os.mkdir(constants.WORKSPACE_DIR)
+            os.mkdir(constants.JUPYTERHUB_GROUP_DATA_DIR)
             reload(spawner)
 
         class TestCreateTutorialNotebooks:
