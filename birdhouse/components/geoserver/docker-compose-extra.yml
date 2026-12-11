@@ -20,7 +20,7 @@ services:
       # only needed for versions before pavics/geoserver:2.25.2--v2024.06.25-kartoza
       - ${GEOSERVER_DATA_DIR}:/opt/geoserver/data_dir
       - ./components/geoserver/entrypoint_override.sh:/entrypoint_override.sh:ro
-    entrypoint: ["/bin/bash", "/entrypoint_override.sh"]
+    entrypoint: ["/bin/bash", "-x", "/entrypoint_override.sh"]
     links:
       - postgis
     restart: always

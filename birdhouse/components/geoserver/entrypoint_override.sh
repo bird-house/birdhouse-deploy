@@ -1,6 +1,7 @@
 #!/bin/bash -x
 
 mkdir -p "$SCRIPTS_LOCKFILE_DIR"
+mkdir -p "/settings"
 
 # Set lockfile for existing data
 if [ -f /opt/geoserver/data_dir/security/usergroup/default/users.xml ]; then
