@@ -1,10 +1,13 @@
-#!/bin/bash
+#!/bin/bash -x
 
-mkdir -p $SCRIPTS_LOCKFILE_DIR
+mkdir -p "$SCRIPTS_LOCKFILE_DIR"
 
 # Set lockfile for existing data
 if [ -f /opt/geoserver/data_dir/security/usergroup/default/users.xml ]; then
-    touch -v $SCRIPTS_LOCKFILE_DIR/.security.lock
+    touch "$SCRIPTS_LOCKFILE_DIR/.security.lock"
+    # Back-compat with older images, if override image in env.local.
+    # https://github.com/kartoza/docker-geoserver/issues/760#issuecomment-5900326234
+    touch "/settings/.security.lock"
 fi
 
 # Chain with existing entrypoint
