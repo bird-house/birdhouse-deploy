@@ -53,7 +53,6 @@ TEST_ENV = {
     "JUPYTER_DEMO_USER": "demo-user",
     "JUPYTER_DEMO_USER_CPU_LIMIT": "1.2",
     "JUPYTER_DEMO_USER_MEM_LIMIT": "3M",
-    "JUPYTERHUB_ADMIN_GROUP_NAME": "admin-group",
     "JUPYTERHUB_DOCKER_EXTRA_HOSTS": "hostname:network other:other-network",
 }
 
@@ -233,10 +232,6 @@ class TestConstants:
     def test_JUPYTER_DEMO_USER_MEM_LIMIT(self, constants, monkeypatch):
         assert constants.JUPYTER_DEMO_USER_MEM_LIMIT == TEST_ENV["JUPYTER_DEMO_USER_MEM_LIMIT"]
         self.check_required("JUPYTER_DEMO_USER_MEM_LIMIT", constants, monkeypatch)
-
-    def test_JUPYTERHUB_ADMIN_GROUP_NAME(self, constants, monkeypatch):
-        assert constants.JUPYTERHUB_ADMIN_GROUP_NAME == TEST_ENV["JUPYTERHUB_ADMIN_GROUP_NAME"]
-        self.check_required("JUPYTERHUB_ADMIN_GROUP_NAME", constants, monkeypatch)
 
     def test_JUPYTERHUB_DOCKER_EXTRA_HOSTS(self, constants, monkeypatch):
         assert constants.JUPYTERHUB_DOCKER_EXTRA_HOSTS == {"hostname": "network", "other": "other-network"}

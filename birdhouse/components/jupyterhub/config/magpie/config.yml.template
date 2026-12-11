@@ -9,15 +9,3 @@ providers:
     c4i: false
     type: jupyter
     sync_type: api
-
-groups:
-  - name: ${JUPYTERHUB_ADMIN_GROUP_NAME}
-    description: Members of this group are given admin permissions on jupyterhub
-    discoverable: false
-
-permissions:
-  - service: ${JUPYTER_SERVICE_NAME}
-    resource: /
-    permission: admin
-    group: ${JUPYTERHUB_ADMIN_GROUP_NAME}
-    action: create

@@ -46,7 +46,6 @@ USER_WORKSPACE_GID: str = os.environ["USER_WORKSPACE_GID"]
 JUPYTER_DEMO_USER: str = os.environ["JUPYTER_DEMO_USER"]
 JUPYTER_DEMO_USER_CPU_LIMIT: float = float(os.environ["JUPYTER_DEMO_USER_CPU_LIMIT"])
 JUPYTER_DEMO_USER_MEM_LIMIT: str = os.environ["JUPYTER_DEMO_USER_MEM_LIMIT"]
-JUPYTERHUB_ADMIN_GROUP_NAME: str = os.environ["JUPYTERHUB_ADMIN_GROUP_NAME"]
 JUPYTERHUB_DOCKER_EXTRA_HOSTS: dict = dict(
     host_mapping.split(":") for host_mapping in os.getenv("JUPYTERHUB_DOCKER_EXTRA_HOSTS", "").split()
 )

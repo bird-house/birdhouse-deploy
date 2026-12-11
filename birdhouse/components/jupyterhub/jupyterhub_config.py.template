@@ -73,8 +73,8 @@ from jupyterhub_custom.constants import *  # noqa: F403
 # use the JUPYTERHUB_ALLOWED_IMAGES variable.
 ${JUPYTERHUB_ENABLE_MULTI_NOTEBOOKS}
 
-# This is DEPRECATED: add the admin users to the group with named by the
-# JUPYTERHUB_ADMIN_GROUP_NAME variable instead
+# This is DEPRECATED (assign jupyterhub admin users by setting the "admin"
+# permission for the JUPYTER_SERVICE_NAME magpie service instead)
 if """${JUPYTERHUB_ADMIN_USERS}""":
     exec("c.Authenticator.admin_users = ${JUPYTERHUB_ADMIN_USERS}")
 
