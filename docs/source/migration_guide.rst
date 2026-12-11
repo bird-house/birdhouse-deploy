@@ -17,7 +17,123 @@ Migration Guide
 Unreleased
 ----------
 
-.. list updates here, remove this when items are added
+Version [Unreleased] changes how JupyterHub queries Magpie to get user permissions for the JupyterHub service.
+This is a major change and administrators will need to update Magpie permissions in order to ensure that users can
+retain the same level of access.
+
+Magpie version ``5.4.0`` introduces the ``Jupyter`` service type which is specifically designed to handle permissions
+for JupyterHub. Previously we were using a combination of group membership and the ``API`` service to manage permissions.
+
+After updating birdhouse to [Unreleased] and restarting the birdhouse stack you can take the following migration steps:
+
+Migrating Admin Access
+^^^^^^^^^^^^^^^^^^^^^^
+
+Previously, users who belonged to the Magpie group named using the ``JUPYTERHUB_ADMIN_GROUP_NAME`` variable (default
+``jupyterhub-admin``) were given admin access on JupyterHub as well. Now, the ``admin`` permission for the ``Jupyter``
+service will give the same access on JupyterHub.
+
+To migrate through the Magpie UI:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* log in to Magpie as the admin user
+* select "Groups" and then "Edit" beside the ``JUPYTERHUB_ADMIN_GROUP_NAME`` group (default: ``jupyterhub-admin``)
+* select "Jupyter" from the "Permissions" table and find the service named ``JUPYTER_SERVICE_NAME`` (default: ``jupyter``)
+* select the "Admin" dropdown and select either "Allow, Recursive" or "Allow, Match" (both do the same thing in this case)
+* click the "Apply Permissions" button
+
+To migrate through the Magpie API:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Requires ``curl``.
+
+.. code-block:: shell
+
+  # login to magpie with admin credentials and store the session cookie to a file on disk
+  export COOKIE_JAR="${TMP:-/tmp}/magpie-cookie.jar"
+  export MAGPIE_URL="$(bin/birdhouse -q configs -c 'echo ${BIRDHOUSE_PROXY_SCHEME}://${BIRDHOUSE_FQDN_PUBLIC}/magpie')"
+  bin/birdhouse -q configs -c 'curl -X POST "${MAGPIE_URL}/signin" -d password="${MAGPIE_ADMIN_PASSWORD}" -d user_name="${MAGPIE_ADMIN_USERNAME}" --cookie-jar ${COOKIE_JAR} -o /dev/null -s'
+
+  # set admin permissions for the group JUPYTERHUB_ADMIN_GROUP_NAME through the new Jupyter service
+  SERVICE_NAME="$(bin/birdhouse -q configs -c 'echo ${JUPYTER_SERVICE_NAME}')"
+  ADMIN_GROUP_NAME="$(birdhouse -q configs -c 'echo ${JUPYTERHUB_ADMIN_GROUP_NAME:-jupyterhub-admin}')"
+  REQUEST_BODY='{"permission_name": "'${SERVICE_NAME}'", "permission": {"name": "admin", "access": "allow", "scope": "recursive"}}'
+  curl -X POST ${MAGPIE_URL}/groups/${ADMIN_GROUP_NAME}/services/${SERVICE_NAME}/permissions -H "Content-Type: application/json" --cookie "${COOKIE_JAR}" -d "$REQUEST_BODY"
+
+  # remove session cookie file (just in case)
+  rm "${COOKIE_JAR}"
+
+Migrating User Access
+^^^^^^^^^^^^^^^^^^^^^
+
+Previously, users who had ``read`` permission for the ``API`` service named ``jupyterhub`` in Magpie were allowed to log in
+to JupyterHub and spawn JupyterLab servers. These permissions are now handled by two separate permissions under the ``Jupyter``
+service. The ``access`` permission allows users to log in and ``spawn`` allows users to spawn servers.
+
+Migration for this step may differ slightly depending on your current Magpie configuration. Crucially, you want to make sure
+that any user who previously had ``read`` permission on the ``jupyterhub`` ``API`` service now has ``access`` and ``spawn``
+permissions on the ``JUPYTER_SERVICE_NAME`` (default: ``jupyter``) service.
+
+To migrate through the Magpie UI:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In the example below we assume that in your current setup all users in the ``users`` group on Magpie should be able to access
+JupyterHub.
+
+* log in to Magpie as the admin user
+* select "Groups" and then "Edit" beside the ``users`` group
+* select "Jupyter" from the "Permissions" table and find the service named ``JUPYTER_SERVICE_NAME`` (default: ``jupyter``)
+* select the "Access" dropdown and select either "Allow, Recursive" or "Allow, Match" (both do the same thing in this case)
+* repeat the previous step for the "Spawn" dropdown
+* click the "Apply Permissions" button
+
+To migrate through the Magpie API:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Requires ``jq`` and ``curl``.
+
+Unlike the UI example above this will automatically copy over all permissions from the ``jupyterhub`` ``API`` service
+no matter which user or group is assigned which permission.
+
+.. code-block:: shell
+
+  # login to magpie with admin credentials and store the session cookie to a file on disk
+  export COOKIE_JAR="${TMP:-/tmp}/magpie-cookie.jar"
+  export MAGPIE_URL="$(bin/birdhouse -q configs -c 'echo ${BIRDHOUSE_PROXY_SCHEME}://${BIRDHOUSE_FQDN_PUBLIC}/magpie')"
+  bin/birdhouse -q configs -c 'curl -X POST "${MAGPIE_URL}/signin" -d password="${MAGPIE_ADMIN_PASSWORD}" -d user_name="${MAGPIE_ADMIN_USERNAME}" --cookie-jar ${COOKIE_JAR} -o /dev/null -s'
+
+  # copy the "read" permissions from the jupyterhub API service to the new Jupyter service for all users
+  SERVICE_NAME="$(bin/birdhouse -q configs -c 'echo ${JUPYTER_SERVICE_NAME}')"
+  MAGPIE_USERS="$(curl ${MAGPIE_URL}/users --cookie "${COOKIE_JAR}" -s | jq -r '.user_names | .[]')"
+  for user in ${MAGPIE_USERS}; do
+    jupyterhub_permissions="$(curl -X GET ${MAGPIE_URL}/users/${user}/services/jupyterhub/permissions --cookie "${COOKIE_JAR}" -s)"
+    for perm in access spawn; do
+      echo "${jupyterhub_permissions}" | jq -Mc ".permissions | .[] | if .name == \"read\" then  {permission_name: \"${SERVICE_NAME}\", permission: {name: \"${perm}\", access: .access, scope: .scope}} else empty end" | while read -r line; do
+        curl -X POST ${MAGPIE_URL}/users/${user}/services/${SERVICE_NAME}/permissions -H "Content-Type: application/json" --cookie "${COOKIE_JAR}" -d "$line"
+      done
+    done
+  done
+
+  # copy the "read" permissions from the jupyterhub API service to the new Jupyter service for all groups
+  MAGPIE_GROUPS="$(curl ${MAGPIE_URL}/groups --cookie "${COOKIE_JAR}" -s | jq -r '.group_names | .[]')"
+  for group in ${MAGPIE_GROUPS}; do
+    jupyterhub_permissions="$(curl -X GET ${MAGPIE_URL}/groups/${group}/services/jupyterhub/permissions --cookie "${COOKIE_JAR}" -s)"
+    for perm in access spawn; do
+      echo "${jupyterhub_permissions}" | jq -Mc ".permissions | .[] | if .name == \"read\" then {permission_name: \"${SERVICE_NAME}\", permission: {name: \"${perm}\", access: .access, scope: .scope}} else empty end" | while read -r line; do
+        curl -X POST ${MAGPIE_URL}/groups/${group}/services/${SERVICE_NAME}/permissions -H "Content-Type: application/json" --cookie "${COOKIE_JAR}" -d "$line"
+      done
+    done
+  done
+
+  # remove session cookie file (just in case)
+  rm "${COOKIE_JAR}"
+
+.. note::
+
+  JupyterHub now requires that the Magpie version be at least ``5.4.0``. If the Magpie version is being pinned to a
+  lower version in the local environment file, it must be updated to at least ``5.4.0`` for JupyterHub to work correctly
+  from [Unreleased] version onwards.
+
 
 Version 2.35.0
 -------------
