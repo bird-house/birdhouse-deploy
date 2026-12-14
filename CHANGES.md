@@ -15,6 +15,28 @@
 [Unreleased](https://github.com/bird-house/birdhouse-deploy/tree/master) (latest)
 ------------------------------------------------------------------------------------------------------------------
 
+## Changes
+
+- GeoServer: upgrade to 3.0.2 to fix vulnerabilities
+
+  This upgrade from v2 series to v3 series because all the "broken update" fixes previously found in
+  [kartoza/docker-geoserver#760](https://github.com/kartoza/docker-geoserver/issues/760) are only
+  on the v3 series.
+
+  However, I have altered the entrypoint to backport those "broken update" fixes so if you absolutely
+  need a v2, you can override the GeoServer version in `env.local` and you will still get the
+  "broken update" fixes when using a v2.
+
+  GeoServer v3 is still very strongly suggested because new releases runs `apt update` to also
+  ensure all the system package receive latest patches and again this fix is only on the v3
+  series!  So if you insist on a newer v2, you only get security fixes for GeoServer, while a v3
+  will also get you system package fixes.
+
+  As always, please backup your GeoServer data before the upgrade and try the upgrade on a staging
+  system with production data before going live because this is a v2 to v3 upgrade.  If any upgrade
+  failure, you might or might not be able to rollback.  Not only you need to test the upgrade, you
+  also need to test any GeoServer API calls that you use are still unchanged in v3.
+
 ## Fixes
 
 - Fix github actions related to dependabot docker image updates
