@@ -22,7 +22,7 @@ services:
   stac-browser:
     image: ghcr.io/crim-ca/stac-browser:5.1.0-rc.0-crim  # ./components/stac-browser
   jupyterhub:
-    image: docker.io/pavics/jupyterhub:5.5.0-20260710  # ./components/jupyterhub
+    image: docker.io/pavics/jupyterhub:6.1.1-20261103  # ./components/jupyterhub
   finch:
     image: docker.io/birdhouse/finch:version-0.14.0  # ./components/finch
   magpie:
@@ -38,7 +38,7 @@ services:
   weaver-worker:
     image: docker.io/pavics/weaver:6.18.0-worker  # ./components/weaver
   stac:
-    image: ghcr.io/crim-ca/stac-app:2.4.1  # ./components/stac
+    image: ghcr.io/crim-ca/stac-app:2.5.0  # ./components/stac
   stac-db:
     image: ghcr.io/stac-utils/pgstac:v0.9.8  # ./components/stac
   stac-migration:
@@ -58,7 +58,7 @@ services:
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.54.1  # ./components/monitoring
   grafana:
-    image: docker.io/grafana/grafana:7.0.3  # ./components/monitoring
+    image: docker.io/grafana/grafana:13.3.2  # ./components/monitoring
   node-exporter:
     image: quay.io/prometheus/node-exporter:v1.0.0  # ./components/monitoring
   prometheus:
