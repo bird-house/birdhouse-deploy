@@ -28,6 +28,7 @@
 ## Changes
 
 - update grafana/grafana from 7.0.3 to 13.3.2
+- update pavics/jupyterhub from 5.5.0-20260710 to 6.1.1-20261103
 
 [2.35.0](https://github.com/bird-house/birdhouse-deploy/tree/2.35.0) (2026-11-30)
 ------------------------------------------------------------------------------------------------------------------
