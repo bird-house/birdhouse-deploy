@@ -15,6 +15,11 @@
 [Unreleased](https://github.com/bird-house/birdhouse-deploy/tree/master) (latest)
 ------------------------------------------------------------------------------------------------------------------
 
+[//]: # (list changes here, using '-' for each new entry, remove this when items are added)
+
+[2.36.0](https://github.com/bird-house/birdhouse-deploy/tree/2.36.0) (2026-12-16)
+------------------------------------------------------------------------------------------------------------------
+
 ## Fixes
 
 - Fix github actions related to dependabot docker image updates
@@ -24,9 +29,9 @@
   Also changes the `on` condition in `update-docker-dependabot-prs.yml` from `pull_request` to
   `pull_request_target` since github secrets are not available to `pull_request` actions.
 
-
 ## Changes
 
+- update pavics/magpie from 5.2.0 to 5.6.0
 - update crim-ca/stac-app from 2.4.1 to 2.5.0
 - update grafana/grafana from 7.0.3 to 13.3.2
 - update pavics/jupyterhub from 5.5.0-20260710 to 6.1.1-20261103
