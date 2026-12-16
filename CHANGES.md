@@ -27,6 +27,7 @@
 
 ## Changes
 
+- update crim-ca/stac-app from 2.4.1 to 2.5.0
 - update grafana/grafana from 7.0.3 to 13.3.2
 - update pavics/jupyterhub from 5.5.0-20260710 to 6.1.1-20261103
 
