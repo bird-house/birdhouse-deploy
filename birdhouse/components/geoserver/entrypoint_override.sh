@@ -13,5 +13,7 @@ if [ -f /opt/geoserver/data_dir/security/usergroup/default/users.xml ]; then
     touch "/settings/.security.lock"
 fi
 
+export GS_VERSION_COMMUNITY=3.0.4
+
 # Chain with existing entrypoint
 /bin/bash /scripts/entrypoint.sh "$@"
