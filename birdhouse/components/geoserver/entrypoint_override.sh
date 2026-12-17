@@ -14,4 +14,4 @@ if [ -f /opt/geoserver/data_dir/security/usergroup/default/users.xml ]; then
 fi
 
 # Chain with existing entrypoint
-/bin/bash /scripts/entrypoint.sh
+/bin/bash /scripts/entrypoint.sh "$@"
