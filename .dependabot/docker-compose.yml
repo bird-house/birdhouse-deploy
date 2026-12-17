@@ -38,7 +38,7 @@ services:
   weaver-worker:
     image: docker.io/pavics/weaver:6.18.0-worker  # ./components/weaver
   stac:
-    image: ghcr.io/crim-ca/stac-app:2.4.1  # ./components/stac
+    image: ghcr.io/crim-ca/stac-app:2.5.0  # ./components/stac
   stac-db:
     image: ghcr.io/stac-utils/pgstac:v0.9.8  # ./components/stac
   stac-migration:
