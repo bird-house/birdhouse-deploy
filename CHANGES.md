@@ -38,6 +38,26 @@
   also need to test any GeoServer API calls that you use are still unchanged in v3.
 
 
+[2.36.1](https://github.com/bird-house/birdhouse-deploy/tree/2.36.1) (2026-12-18)
+------------------------------------------------------------------------------------------------------------------
+
+## Fixes
+
+- Thredds missing icon and folder icon after the Thredds upgrade in `2.34.0`
+
+  The folder icon change from a `.gif` to a `.png` file.
+
+  Thredds icon path should be absolute, not relative.
+
+- Fix action to update dependabot compose file
+
+  Fixed an issue caused by the use of a non-standard `grep` option in the `create-full-compose-definition.yml`
+  workflow file.
+
+  Also updated `create-docker-compose-files-for-dependabot.sh` to handle case where files declared as `env_file`
+  in docker compose files were not present (hadn't yet been built from templates).
+
+
 [2.36.0](https://github.com/bird-house/birdhouse-deploy/tree/2.36.0) (2026-12-16)
 ------------------------------------------------------------------------------------------------------------------
 
