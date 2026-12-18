@@ -25,39 +25,15 @@ c.JupyterHub.db_url = "/persist/jupyterhub.sqlite"
 c.JupyterHub.template_paths = ["/custom_templates"]
 c.JupyterHub.log_level = logging.DEBUG
 c.JupyterHub.init_spawners_timeout = 20  # Timeout (in seconds) to wait for spawners to initialize (default 10)
-c.JupyterHub.load_roles = [
-    {
-        "name": "jupyterhub-admin",
-        "description": "Give full admin (super-user) access",
-        "scopes": ["admin-ui", "admin:users", "admin:servers"],
-        "groups": [constants.JUPYTERHUB_ADMIN_GROUP_NAME],
-    }
-]
 
-if constants.JUPYTERHUB_CRYPT_KEY_IS_SET:
-    # Allow users to access their own auth_state in order to get their own magpie cookie
-    # See https://github.com/jupyterhub/jupyterhub/issues/3588 for details
-    c.JupyterHub.load_roles.extend(
-        [
-            {
-                "name": "user",
-                "description": "User Role for accessing auth_state via API",
-                "scopes": ["self", "admin:auth_state!user"],
-                "services": [],
-            },
-            {
-                "name": "server",
-                "description": "Allows parties to start and stop user servers",
-                "scopes": [
-                    "access:servers!user",
-                    "read:users:activity!user",
-                    "users:activity!user",
-                    "admin:auth_state!user",
-                ],
-                "services": [],
-            },
-        ]
-    )
+c.JupyterHub.custom_scopes = {
+    "custom:birdhouse:ro": {
+        "description": "read-only access to a shared directory",
+    },
+    "custom:birdhouse:rw": {
+        "description": "read-write access to a shared directory",
+    },
+}
 
 # ------------------------------------------------------------------------------
 # Deprecated settings
@@ -97,8 +73,8 @@ from jupyterhub_custom.constants import *  # noqa: F403
 # use the JUPYTERHUB_ALLOWED_IMAGES variable.
 ${JUPYTERHUB_ENABLE_MULTI_NOTEBOOKS}
 
-# This is DEPRECATED: add the admin users to the group with named by the
-# JUPYTERHUB_ADMIN_GROUP_NAME variable instead
+# This is DEPRECATED (assign jupyterhub admin users by setting the "admin"
+# permission for the JUPYTER_SERVICE_NAME magpie service instead)
 if """${JUPYTERHUB_ADMIN_USERS}""":
     exec("c.Authenticator.admin_users = ${JUPYTERHUB_ADMIN_USERS}")
 

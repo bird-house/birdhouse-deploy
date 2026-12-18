@@ -5,6 +5,7 @@ from typing import Any
 
 import docker
 from dockerspawner import DockerSpawner
+from jupyterhub import scopes
 from traitlets import Callable, Dict, List, Unicode, default
 
 from . import constants
@@ -251,6 +252,7 @@ class CustomDockerSpawner(DockerSpawner):
     @default("builtin_pre_spawn_hooks")
     def _default_builtin_pre_spawn_hooks(self) -> list:
         return [
+            CustomDockerSpawner.__add_shared_dir_hook,
             CustomDockerSpawner.__create_dir_hook,
             CustomDockerSpawner.__limit_resource_hook,
             CustomDockerSpawner.__create_tutorial_notebook_hook,
@@ -295,22 +297,45 @@ class CustomDockerSpawner(DockerSpawner):
                 "mode": "ro",
             }
 
+    def __add_shared_dir_hook(self) -> None:
+        """Create shared directories as volume mounts according to custom scopes."""
+        for scope in scopes.get_scopes_for(self.user):
+            if scope.startswith("custom:birdhouse:"):
+                scopename, _, filter_ = scope.partition("!")
+                permission = scopename.rsplit(":", 1)[-1]
+                _, groupname = filter_.split("=", 1)
+                host_path = os.path.join(constants.JUPYTERHUB_GROUP_DATA_DIR, groupname)
+                if (
+                    permission in {"ro", "rw"}
+                    and self.volumes.get(host_path, {}).get("mode") != "rw"
+                    and filter_
+                    and filter_.startswith("group=")
+                ):
+                    self.volumes[host_path] = {
+                        "bind": os.path.join(
+                            constants.NOTEBOOK_DIR, constants.JUPYTERHUB_GROUP_DATA_SUBDIR_NAME, groupname
+                        ),
+                        "mode": permission,
+                    }
+
     def __create_dir_hook(self) -> None:
         """Create user workspace directories on the host and update permissions if necessary."""
         username = self.user.name
         jupyterhub_user_dir = os.path.join(constants.JUPYTERHUB_DATA_DIR, username)
+        for dir_ in [jupyterhub_user_dir] + [
+            d for d in self.volumes if d.startswith(constants.JUPYTERHUB_GROUP_DATA_DIR)
+        ]:
+            if not os.path.exists(dir_):
+                os.mkdir(dir_, 0o755)
 
-        if not os.path.exists(jupyterhub_user_dir):
-            os.mkdir(jupyterhub_user_dir, 0o755)
-
-        subprocess.call(
-            [
-                "chown",
-                "-R",
-                f"{constants.USER_WORKSPACE_UID}:{constants.USER_WORKSPACE_GID}",
-                jupyterhub_user_dir,
-            ]
-        )
+            subprocess.call(
+                [
+                    "chown",
+                    "-R",
+                    f"{constants.USER_WORKSPACE_UID}:{constants.USER_WORKSPACE_GID}",
+                    dir_,
+                ]
+            )
 
         if constants.COWBIRD_ENABLED:
             # Case for cowbird setup. The workspace directory should also have the user's ownership,
