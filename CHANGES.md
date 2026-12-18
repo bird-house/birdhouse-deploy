@@ -17,6 +17,10 @@
 
 ## Fixes
 
+- Thredds missing folder icon after the Thredds upgrade in `2.34.0`
+
+  The icon change from a .gif to a .png file.
+
 - Fix action to update dependabot compose file
 
   Fixed an issue caused by the use of a non-standard `grep` option in the `create-full-compose-definition.yml`
