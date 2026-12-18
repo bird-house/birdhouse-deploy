@@ -25,6 +25,10 @@
   Also updated `create-docker-compose-files-for-dependabot.sh` to handle case where files declared as `env_file`
   in docker compose files were not present (hadn't yet been built from templates).
 
+- Fix icon path for thredds
+
+  Thredds icon path should be absolute, not relative.
+
 [2.36.0](https://github.com/bird-house/birdhouse-deploy/tree/2.36.0) (2026-12-16)
 ------------------------------------------------------------------------------------------------------------------
 
