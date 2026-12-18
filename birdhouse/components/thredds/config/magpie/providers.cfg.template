@@ -19,6 +19,7 @@ providers:
         prefixes: [
           null,  # note: special YAML value evaluated as `no-prefix`, use quotes if literal value is needed
           "\\w+\\.gif",  # threddsIcon, folder icon, etc.
+          "\\w+\\.png",  # threddsIcon, folder icon, etc.
           "\\w+\\.ico",  # favicon
           "\\w+\\.css",  # tds.css
           "catalog\\.\\w+",  # note: special case for `THREDDS` top-level directory (root) accessed for `BROWSE`
