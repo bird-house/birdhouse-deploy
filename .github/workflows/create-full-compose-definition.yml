@@ -52,20 +52,24 @@ jobs:
         id: update-files
         run: |
           ./birdhouse/scripts/create-docker-compose-files-for-dependabot.sh
-          UPDATED_SERVICES="$(git diff --no-color -- ./.dependabot/docker-compose.yml |  grep '^-[[:space:]]' -B1 | sed 's/^[[:space:]]*\([^:]\{1,\}\):/\1/' | grep -v '^-' | paste -d + -s)"
-          echo updated=\'$UPDATED_SERVICES\' >> "$GITHUB_OUTPUT"
-          test -n "${UPDATED_SERVICES}"
-          echo continue="$?" >> "$GITHUB_OUTPUT"
+          git diff --exit-code -- ./.dependabot/docker-compose.yml &>/dev/null
+          changes_made="$?"
+          echo continue="$changes_made" >> "$GITHUB_OUTPUT"
+          if [ "$continue" -eq 1 ]; then
+            updated="$(git diff --no-color -U1 -- ./.dependabot/docker-compose.yml | sed -n -e '/^-[[:space:]]/{x;p;d;}' -e x | sed 's/^[[:space:]]\{2\}\([^:]*\):/\1/' | xargs)"
+            echo updated=\'"$updated"\' >> "$GITHUB_OUTPUT"
+            echo update_time="$(date -uI=seconds | cut -d+ -f 1 | tr : -)" > "$GITHUB_OUTPUT"
+          fi
 
       - name: Create PR
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
-        if: steps.update-files.outputs.continue == 0
+        if: steps.update-files.outputs.continue == 1
         with:
           token: ${{ steps.token_generator.outputs.token }}
           commit-message: regenerate docker compose images lockfiles
           sign-commits: true
-          branch: dependabot-full-compose-update-for-${{ steps.update-files.outputs.updated }}
-          title: update dependabot updates for ${{ steps.update-files.outputs.updated }}
+          branch: dependabot-full-compose-update-for-${{ steps.update-files.outputs.update_time }}
+          title: 'update dependabot updates for: ${{ steps.update-files.outputs.updated }}'
           body: |
             Automatic update to default docker image definitions.
             These files are used by dependabot to keep docker images up to date.

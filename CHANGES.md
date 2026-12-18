@@ -15,7 +15,15 @@
 [Unreleased](https://github.com/bird-house/birdhouse-deploy/tree/master) (latest)
 ------------------------------------------------------------------------------------------------------------------
 
-[//]: # (list changes here, using '-' for each new entry, remove this when items are added)
+## Fixes
+
+- Fix action to update dependabot compose file
+
+  Fixed an issue caused by the use of a non-standard `grep` option in the `create-full-compose-definition.yml`
+  workflow file.
+
+  Also updated `create-docker-compose-files-for-dependabot.sh` to handle case where files declared as `env_file`
+  in docker compose files were not present (hadn't yet been built from templates).
 
 [2.36.0](https://github.com/bird-house/birdhouse-deploy/tree/2.36.0) (2026-12-16)
 ------------------------------------------------------------------------------------------------------------------
