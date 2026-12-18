@@ -28,7 +28,7 @@ echo "services:" > "${OUTPUT_FILE}"
 log INFO "Writing compose files to: ${OUTPUT_DIR}"
 for conf_dir in ${BIRDHOUSE_EXTRA_CONF_DIRS}; do
     if [ -f "${conf_dir}/docker-compose-extra.yml" ]; then
-        content="$(${DOCKER_COMPOSE} -f ./docker-compose.yml -f "${conf_dir}/docker-compose-extra.yml" config --no-consistency --lock-image-digests | sed 's/.*{}.*//' | sed 's/@sha.*$//')"
+        content="$(${DOCKER_COMPOSE} -f ./docker-compose.yml -f "${conf_dir}/docker-compose-extra.yml" config --no-consistency --no-env-resolution --lock-image-digests | sed 's/.*{}.*//' | sed 's/@sha.*$//')"
         if [ -n "$(echo "${content}" | tail -n+2 | tr -d '[:space:]')" ]; then
             log INFO "Writing compose file for component: $(basename "${conf_dir}")"
             echo "${content}" | grep -v '^services:' | sed "s|\(^\s*image:.*\)|\1  # ${conf_dir}|" >> ${OUTPUT_FILE}
