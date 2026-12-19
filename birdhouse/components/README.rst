@@ -1346,7 +1346,7 @@ a valid `docker compose logging configuration`_.
 
 For example, to set the default driver to ``"local"`` set the following in your local environment file:
 
-.. code::shell
+.. code-block:: shell
 
   export BIRDHOUSE_DOCKER_LOGGING_DEFAULT='{"driver": "local"}'
 
@@ -1355,7 +1355,7 @@ You can also override logging options for a single service using environment var
 with hyphens replaced with underscores. For example, to set the default driver to ``"local"`` only for
 the ``weaver-worker`` service:
 
-.. code::shell
+.. code-block:: shell
 
   export BIRDHOUSE_DOCKER_LOGGING_WEAVER_WORKER='{"driver": "local"}'
 
