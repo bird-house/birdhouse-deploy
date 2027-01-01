@@ -44,11 +44,11 @@ services:
   stac-migration:
     image: ghcr.io/stac-utils/pgstac-pypgstac:v0.9.8  # ./components/stac
   cowbird:
-    image: docker.io/pavics/cowbird:2.8.1-webservice  # ./components/cowbird
+    image: docker.io/pavics/cowbird:2.9.0-webservice  # ./components/cowbird
   cowbird-mongodb:
     image: docker.io/library/mongo:5.0  # ./components/cowbird
   cowbird-worker:
-    image: docker.io/pavics/cowbird:2.8.1-worker  # ./components/cowbird
+    image: docker.io/pavics/cowbird:2.9.0-worker  # ./components/cowbird
   dggs:
     image: ghcr.io/crim-ca/pydggsapi:0.1.6-rc12  # ./components/dggs
   raven:
