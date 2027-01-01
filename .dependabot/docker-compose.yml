@@ -42,7 +42,7 @@ services:
   stac-db:
     image: ghcr.io/stac-utils/pgstac:v0.9.8  # ./components/stac
   stac-migration:
-    image: ghcr.io/stac-utils/pgstac-pypgstac:v0.9.8  # ./components/stac
+    image: ghcr.io/stac-utils/pgstac-pypgstac:v0.10.3  # ./components/stac
   cowbird:
     image: docker.io/pavics/cowbird:2.8.1-webservice  # ./components/cowbird
   cowbird-mongodb:

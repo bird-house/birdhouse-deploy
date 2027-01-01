@@ -15,7 +15,9 @@
 [Unreleased](https://github.com/bird-house/birdhouse-deploy/tree/master) (latest)
 ------------------------------------------------------------------------------------------------------------------
 
-[//]: # (list changes here, using '-' for each new entry, remove this when items are added)
+## Changes
+
+- update stac-utils/pgstac-pypgstac from v0.9.8 to v0.10.3
 
 [2.37.0](https://github.com/bird-house/birdhouse-deploy/tree/2.37.0) (2026-12-18)
 ------------------------------------------------------------------------------------------------------------------
