@@ -1,7 +1,7 @@
-bump-my-version==1.8.1
+bump-my-version==1.8.8
 dockerspawner==14.0.0
 jsonschema==4.26.0
-prometheus_client==0.26.0
+prometheus_client==0.27.0
 pytest-asyncio==1.5.0
 pytest==9.2.0
 python-dotenv==1.2.4
