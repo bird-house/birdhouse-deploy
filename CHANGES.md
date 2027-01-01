@@ -15,7 +15,9 @@
 [Unreleased](https://github.com/bird-house/birdhouse-deploy/tree/master) (latest)
 ------------------------------------------------------------------------------------------------------------------
 
-[//]: # (list changes here, using '-' for each new entry, remove this when items are added)
+## Changes
+
+- update tecnativa/docker-socket-proxy from 0.1.1 to v0.5.0
 
 [2.37.0](https://github.com/bird-house/birdhouse-deploy/tree/2.37.0) (2026-12-18)
 ------------------------------------------------------------------------------------------------------------------
