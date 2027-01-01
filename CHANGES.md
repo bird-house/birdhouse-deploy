@@ -15,7 +15,9 @@
 [Unreleased](https://github.com/bird-house/birdhouse-deploy/tree/master) (latest)
 ------------------------------------------------------------------------------------------------------------------
 
-[//]: # (list changes here, using '-' for each new entry, remove this when items are added)
+## Changes
+
+- update step-security/harden-runner, actions/create-github-app-token, crazy-max/ghaction-import-gpg, peter-evans/create-pull-request, j178/prek-action from 2.23.0 to 2.24.1
 
 [2.37.0](https://github.com/bird-house/birdhouse-deploy/tree/2.37.0) (2026-12-18)
 ------------------------------------------------------------------------------------------------------------------
