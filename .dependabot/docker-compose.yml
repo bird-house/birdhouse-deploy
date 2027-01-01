@@ -56,7 +56,7 @@ services:
   alertmanager:
     image: docker.io/prom/alertmanager:v0.21.0  # ./components/monitoring
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.54.1  # ./components/monitoring
+    image: gcr.io/cadvisor/cadvisor:v0.55.1  # ./components/monitoring
   grafana:
     image: docker.io/grafana/grafana:13.3.2  # ./components/monitoring
   node-exporter:
