@@ -15,7 +15,9 @@
 [Unreleased](https://github.com/bird-house/birdhouse-deploy/tree/master) (latest)
 ------------------------------------------------------------------------------------------------------------------
 
-[//]: # (list changes here, using '-' for each new entry, remove this when items are added)
+## Changes
+
+- update bump-my-version, bump-my-version, prometheus-client from 1.8.1 to 1.8.8
 
 [2.37.0](https://github.com/bird-house/birdhouse-deploy/tree/2.37.0) (2026-12-18)
 ------------------------------------------------------------------------------------------------------------------
